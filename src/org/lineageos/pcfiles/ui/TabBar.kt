@@ -26,7 +26,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -64,16 +73,47 @@ private val TAB_SHAPE = RoundedCornerShape(12.dp)
 
 private val TAB_MAX_WIDTH = 220.dp
 
-/** Dragged this far off the bar (up or down) and let go, a tab leaves for a window of its own. */
+/** Dragged this far off the tab strip (any direction), a tab leaves for a window of its own. */
 private val DETACH_DISTANCE = 56.dp
 
-/** What letting go of a tab does, by (dragged off the bar, moved over other tabs). */
-private val TAB_DROPS: Map<Pair<Boolean, Boolean>, (FilesViewModel, Long, Int) -> Unit> = mapOf(
-    (true to true) to { vm, id, _ -> vm.detachTab(id) },
-    (true to false) to { vm, id, _ -> vm.detachTab(id) },
-    (false to true) to { vm, id, to -> vm.moveTab(id, to) },
-    (false to false) to { _, _, _ -> },
-)
+/** The gap between tabs; a tab passing another slides it by its own width plus this. */
+private val TAB_GAP = 4.dp
+
+/** The lift of the tab being dragged. */
+private val DRAG_ELEVATION = 10.dp
+
+private const val SLIDE_MILLIS = 160
+
+/** The tab in hand, shared by the chips so the others know where to make room. */
+private class TabDrag {
+    var id by mutableLongStateOf(-1L)
+    var from by mutableIntStateOf(0)
+    var steps by mutableIntStateOf(0)
+    var slot by mutableFloatStateOf(0f)
+
+    /** Right edge of the last tab; dragging past it (plus the margin) leaves the bar. */
+    var contentEnd by mutableFloatStateOf(0f)
+
+    fun start(id: Long, from: Int, slot: Float) {
+        this.id = id
+        this.from = from
+        this.slot = slot
+        steps = 0
+    }
+
+    fun stop() {
+        id = -1L
+        steps = 0
+    }
+
+    /** How far (in px) tab [index] makes way for the tab in hand. */
+    fun shiftOf(index: Int): Float = when {
+        id < 0 -> 0f
+        steps > 0 && index in (from + 1)..(from + steps) -> -slot
+        steps < 0 && index in (from + steps) until from -> slot
+        else -> 0f
+    }
+}
 
 private val TAB_ICONS: Map<Location, ImageVector> = mapOf(Location.Recent to Icons.Filled.History, Location.Trash to Icons.Filled.Delete)
 
@@ -82,10 +122,11 @@ private val TAB_ICONS: Map<Location, ImageVector> = mapOf(Location.Recent to Ico
 fun TabBar(vm: FilesViewModel) {
     val tabs = vm.tabs.tabs
     if (tabs.isEmpty()) return
+    val drag = remember { TabDrag() }
     Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEachIndexed { index, tab ->
-            TabChip(vm, tab, index, tab.id == vm.tabs.selectedId, Modifier.weight(1f, fill = false).widthIn(max = TAB_MAX_WIDTH))
-            Spacer(Modifier.width(4.dp))
+            TabChip(vm, drag, tab, index, tabs.lastIndex, tab.id == vm.tabs.selectedId, Modifier.weight(1f, fill = false).widthIn(max = TAB_MAX_WIDTH))
+            Spacer(Modifier.width(TAB_GAP))
         }
         IconButton(onClick = { vm.run(FilesCommand.NEW_TAB) }, modifier = Modifier.size(32.dp)) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_tab), modifier = Modifier.size(20.dp))
@@ -94,13 +135,25 @@ fun TabBar(vm: FilesViewModel) {
 }
 
 @Composable
-private fun TabChip(vm: FilesViewModel, tab: FolderTab, index: Int, isSelected: Boolean, modifier: Modifier) {
+private fun TabChip(vm: FilesViewModel, drag: TabDrag, tab: FolderTab, index: Int, lastIndex: Int, isSelected: Boolean, modifier: Modifier) {
     val roots by vm.services.roots.collectAsState()
     val interaction = remember { MutableInteractionSource() }
     val isHovered by interaction.collectIsHoveredAsState()
     var isDropHover by remember { mutableStateOf(false) }
     var offset by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
+    var left by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val gap = with(density) { TAB_GAP.toPx() }
+    val elevation = with(density) { DRAG_ELEVATION.toPx() }
+    val isInHand = drag.id == tab.id
+    // The others slide aside as the tab in hand passes them; when it lets go the order changes and they snap back to rest.
+    val shift = remember { Animatable(0f) }
+    val shiftTarget = drag.shiftOf(index)
+    LaunchedEffect(shiftTarget, drag.id) {
+        if (drag.id < 0) shift.snapTo(0f) else shift.animateTo(shiftTarget, tween(SLIDE_MILLIS))
+    }
     val detachDistance = with(LocalDensity.current) { DETACH_DISTANCE.toPx() }
     var width by remember { mutableIntStateOf(1) }
     val androidView = LocalView.current
@@ -111,8 +164,20 @@ private fun TabChip(vm: FilesViewModel, tab: FolderTab, index: Int, isSelected: 
     val folder = tab.location.folderPath
     Row(
         modifier.height(36.dp).widthIn(min = 96.dp)
-            .zIndex(if (offset != 0f || offsetY != 0f) 1f else 0f)
-            .graphicsLayer { translationX = offset; translationY = offsetY }
+            .onGloballyPositioned {
+                left = it.positionInParent().x
+                if (index == lastIndex) drag.contentEnd = left + it.size.width
+            }
+            .zIndex(if (isInHand) 1f else 0f)
+            .graphicsLayer {
+                translationX = if (isInHand) offset else shift.value
+                translationY = if (isInHand) offsetY else 0f
+                shadowElevation = if (isInHand) elevation else 0f
+                scaleX = if (isInHand) 1.03f else 1f
+                scaleY = scaleX
+                shape = TAB_SHAPE
+                clip = false
+            }
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .clip(TAB_SHAPE).background(background)
             .hoverable(interaction)
@@ -123,28 +188,41 @@ private fun TabChip(vm: FilesViewModel, tab: FolderTab, index: Int, isSelected: 
             )
             .pointerInput(tab.id, index, detachDistance) {
                 detectDragGestures(
-                    onDragStart = { vm.selectTab(tab.id) },
+                    onDragStart = {
+                        vm.selectTab(tab.id)
+                        drag.start(tab.id, index, width + gap)
+                    },
                     onDrag = { change, amount ->
                         change.consume()
                         offset += amount.x
                         offsetY += amount.y
-                        if (abs(offsetY) > detachDistance) {
+                        drag.steps = (offset / drag.slot).roundToInt().coerceIn(-index, lastIndex - index)
+                        val pointerX = left + offset + change.position.x
+                        val isOffBar = abs(offsetY) > detachDistance || pointerX < -detachDistance || pointerX > drag.contentEnd + detachDistance
+                        if (isOffBar) {
                             offset = 0f
                             offsetY = 0f
+                            drag.stop()
                             vm.startTabDrag(tab.id)
                             startTabDrag(androidView, tab.location, title, DragColors(colors.primaryContainer.toArgb(), colors.onPrimaryContainer.toArgb()), vm)
                         }
                     },
                     onDragEnd = {
-                        val steps = (offset / width).roundToInt()
-                        val isOffBar = abs(offsetY) > detachDistance
-                        offset = 0f
-                        offsetY = 0f
-                        TAB_DROPS.getValue(isOffBar to (steps != 0))(vm, tab.id, index + steps)
+                        val steps = drag.steps
+                        val from = offset
+                        scope.launch {
+                            // Settles into its slot, then the order changes and everything is at rest.
+                            animate(from, steps * drag.slot, animationSpec = tween(SLIDE_MILLIS)) { value, _ -> offset = value }
+                            offset = 0f
+                            offsetY = 0f
+                            drag.stop()
+                            if (steps != 0) vm.moveTab(tab.id, index + steps)
+                        }
                     },
                     onDragCancel = {
                         offset = 0f
                         offsetY = 0f
+                        drag.stop()
                     },
                 )
             }

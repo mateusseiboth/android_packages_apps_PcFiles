@@ -52,7 +52,13 @@ interface TabDragHandler {
 
     /** The drag of this window's own tab ended: [isTaken] when some window took it. */
     fun onOwnTabDragEnded(isTaken: Boolean)
+
+    /** A drag of files that started in this window ended: [isAccepted] when a target took them (the desktop, another app). */
+    fun onOwnFileDragEnded(isAccepted: Boolean)
 }
+
+/** The local state of a file drag, so its window knows the drag is its own when it ends. */
+class FileDrag(val owner: Any)
 
 /** Accepts tabs dragged between Files windows anywhere in the window. */
 @Composable
@@ -62,6 +68,7 @@ fun Modifier.tabDropTarget(owner: Any, handler: TabDragHandler): Modifier {
         object : DragAndDropTarget {
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 val drag = event.toAndroidDragEvent()
+                if (drag.localState is FileDrag) return false
                 val text = drag.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() ?: return false
                 val location = TabSession.decodeLocation(text) ?: return false
                 current.onTabDropped(location, drag.localState === owner)
@@ -70,25 +77,33 @@ fun Modifier.tabDropTarget(owner: Any, handler: TabDragHandler): Modifier {
 
             override fun onEnded(event: DragAndDropEvent) {
                 val drag = event.toAndroidDragEvent()
-                if (drag.localState === owner) current.onOwnTabDragEnded(drag.result)
+                val state = drag.localState
+                if (state === owner) current.onOwnTabDragEnded(drag.result)
+                if ((state as? FileDrag)?.owner === owner) current.onOwnFileDragEnded(drag.result)
             }
         }
     }
-    return dragAndDropTarget(shouldStartDragAndDrop = { event -> event.mimeTypes().contains(TAB_MIME) }, target = target)
+    // Also joins the drags of this window's own files, only to learn how they ended (the source folder reloads).
+    return dragAndDropTarget(
+        shouldStartDragAndDrop = { event ->
+            event.mimeTypes().contains(TAB_MIME) || (event.toAndroidDragEvent().localState as? FileDrag)?.owner === owner
+        },
+        target = target,
+    )
 }
 
 /**
  * Starts a system drag of [entries] as content URIs: other windows of the app and other apps can take
  * them. Called while the mouse button is down.
  */
-fun startFileDrag(view: View, entries: List<FileEntry>, label: String, colors: DragColors) {
+fun startFileDrag(view: View, entries: List<FileEntry>, label: String, colors: DragColors, owner: Any) {
     if (entries.isEmpty()) return
     val uris = entries.map { FileShareProvider.uriFor(it.path) }
     val description = ClipDescription(DRAG_LABEL, entries.map { it.mime }.distinct().toTypedArray())
     val clip = ClipData(description, ClipData.Item(uris.first()))
     uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
     val flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ or View.DRAG_FLAG_GLOBAL_URI_WRITE
-    view.startDragAndDrop(clip, FileDragShadow(view, label, colors), null, flags)
+    view.startDragAndDrop(clip, FileDragShadow(view, label, colors), FileDrag(owner), flags)
 }
 
 data class DragColors(val background: Int, val text: Int)

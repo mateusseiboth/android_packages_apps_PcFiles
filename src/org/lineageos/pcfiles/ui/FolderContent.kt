@@ -122,7 +122,7 @@ fun FolderContent(vm: FilesViewModel, pane: PaneState, view: ViewSettings, focus
             if (path != null && !pane.selection.isSelected(path)) vm.click(path, ctrl = false, shift = false)
             val dragged = pane.selectedEntries
             val label = dragged.singleOrNull()?.name ?: formatItems(context, dragged.size)
-            startFileDrag(androidView, dragged, label, DragColors(colors.primaryContainer.toArgb(), colors.onPrimaryContainer.toArgb()))
+            startFileDrag(androidView, dragged, label, DragColors(colors.primaryContainer.toArgb(), colors.onPrimaryContainer.toArgb()), vm)
         },
         onBand = { start, end, mods ->
             if (band == null) bandBase = pane.selection

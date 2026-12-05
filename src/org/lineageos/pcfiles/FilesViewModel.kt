@@ -270,6 +270,8 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         override fun onTabDropped(location: Location, isOwn: Boolean) = this@FilesViewModel.onTabDropped(location, isOwn)
 
         override fun onOwnTabDragEnded(isTaken: Boolean) = this@FilesViewModel.onOwnTabDragEnded(isTaken)
+
+        override fun onOwnFileDragEnded(isAccepted: Boolean) = this@FilesViewModel.onOwnFileDragEnded(isAccepted)
     }
 
     private var dragSerial = 0L
@@ -278,6 +280,17 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         draggedTabId = id
         isOwnTabTaken = false
         dragSerial = TAB_DRAGS.incrementAndGet()
+    }
+
+    /**
+     * Files dragged out and taken (the desktop moves them through the media store, which inotify on the shared
+     * storage does not report): the folders show the change once the receiver is done.
+     */
+    fun onOwnFileDragEnded(isAccepted: Boolean) {
+        if (!isAccepted) return
+        viewModelScope.launch {
+            DRAG_RELOAD_DELAYS_MILLIS.forEach { delay(it); reloadAll() }
+        }
     }
 
     fun onTabDropped(location: Location, isOwn: Boolean) {
@@ -874,6 +887,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         val TAB_DRAGS = AtomicLong()
         val TAKEN_TAB_DRAG = AtomicLong(-1L)
         const val RELOAD_DELAY_MILLIS = 300L
+        val DRAG_RELOAD_DELAYS_MILLIS = listOf(400L, 1200L)
         const val SEARCH_DELAY_MILLIS = 150L
         const val FLUSH_MILLIS = 250L
         const val MAX_RESULTS = 5_000
