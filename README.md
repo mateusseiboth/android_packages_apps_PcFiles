@@ -36,8 +36,12 @@ Tabs: Ctrl+T opens one, the plus button too.
 - **Tabs**: Ctrl+T (opens Home), Ctrl+W (the last tab closes the window), Ctrl+Shift+T reopens the
   last closed tab, Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+PageDown / Ctrl+PageUp, Alt+1..8 and Alt+9 (last). The tab
   strip is always on top, with a "+" after the last tab and a close button on hover; drag a tab sideways to reorder
-  it, or drag it up or down off the bar (about 56 dp): dropped on another Files window it becomes a tab there,
-  dropped anywhere else it moves to a window of its own; middle click closes it, right click has New  tab, Reopen, Move tab to new window (the last tab of a window stays), Close other tabs, Close tab. Folders open in a new tab with Ctrl+Enter, the context menu or a middle click.
+  it, or drag it off the bar in any direction (about 56 dp), like Chrome or Windows 11 File Explorer: let go on
+  the tab strip of any Files window (this one too) it goes where a line marks the spot, and a window left with
+  no tabs closes; let go anywhere else (a folder view, the desktop) it opens in a window of its own at the
+  pointer, with its back and forward history (the last tab of a window stays). The drag is a system drag
+  (`DRAG_FLAG_GLOBAL_SAME_APPLICATION`, mime type `application/x-pcfiles-tab`, the tab as text from
+  `TabSession.encodeTab`): only Files windows see it, and only their tab strips take it; middle click closes it, right click has New  tab, Reopen, Move tab to new window (the last tab of a window stays), Close other tabs, Close tab. Folders open in a new tab with Ctrl+Enter, the context menu or a middle click.
   Each tab has its own back and forward history.
 - **Look**: the family look of the other PC apps (tonal icon tiles, pill rows, rounded dialogs and menus, Material You colors in light and dark); `ui/Design.kt` holds the shared pieces.
 - **Sidebar**: Recent, Home, Documents, Downloads, Pictures, Music, Videos, Trash; then every mounted volume
@@ -176,10 +180,11 @@ dragged, only under the user's volumes, through URI grants.
 - `TrashActivity` is an alias of `MainActivity` named "Trash" with its own icon (`ic_trash`, a light gray symbolic trash can with no background, like the minimal folder icons), the entry the
   desktop's Trash icon starts (Launcher3 places it once, see its README): the window opens on the Trash place,
   and `org.lineageos.pcfiles.extra.EMPTY_TRASH` (boolean) also asks to empty it, with the usual confirmation.
-  `org.lineageos.pcfiles.extra.PLACE` (`recent` or `trash`) opens a place that is not a folder, which is how a
-  tab moves to a new window.
-- `TrashService` (action `org.lineageos.pcfiles.action.TRASH`, protected by the signature permission
-  `org.lineageos.pcfiles.permission.TRASH_ITEMS`) moves the URIs in the intent's ClipData to the Trash, like Move
+  `org.lineageos.pcfiles.extra.PLACE` (`recent` or `trash`) opens a place that is not a folder.
+  `org.lineageos.pcfiles.extra.TAB` (internal, `NewWindowActivity`) carries a tab moved to a new window with its
+  history; a dragged tab's window also gets launch bounds at the drop point.
+- `TrashService` (action `org.lineageos.pcfiles.action.TRASH`, protected by the signature|privileged
+  permission `org.lineageos.pcfiles.permission.TRASH_ITEMS`) moves the URIs in the intent's ClipData to the Trash, like Move
   to Trash, without opening a window. It is what the desktop's Trash icon calls when files are dropped on it.
 - The sidebar lists Desktop, the folder whose files the desktop (Launcher3 of LineageOS for PCs) shows.
 - `etc/pcfiles-sysconfig.xml` (`system_ext/etc/sysconfig`) disables DocumentsUI's `.LauncherActivity` alias with

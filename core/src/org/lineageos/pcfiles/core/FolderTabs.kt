@@ -31,6 +31,12 @@ data class FolderTabs(val tabs: List<FolderTab>, val selectedId: Long, val close
         return FolderTabs(remaining, keep ?: neighbour ?: NONE, (closed + tabs[index]).takeLast(MAX_CLOSED))
     }
 
+    /** A tab from another window goes at [index] (clamped to the strip) and is selected. */
+    fun insert(tab: FolderTab, index: Int): FolderTabs {
+        val at = index.coerceIn(0, tabs.size)
+        return copy(tabs = tabs.take(at) + tab + tabs.drop(at), selectedId = tab.id)
+    }
+
     fun reopenClosed(newId: Long): FolderTabs? {
         val last = closed.lastOrNull() ?: return null
         return copy(closed = closed.dropLast(1)).open(last.copy(id = newId))
@@ -124,6 +130,32 @@ object TabSession {
     fun encodeLocation(location: Location): String = ENCODERS.getValue(location.javaClass)(location)
 
     fun decodeLocation(text: String): Location? = decodeLine(text)
+
+    private const val BACK = "back"
+    private const val CURRENT = "current"
+    private const val FORWARD = "forward"
+    private const val TRAIL = "trail"
+
+    /** One tab with its back and forward history and its trail, to hand it to another window (a dragged tab). */
+    fun encodeTab(tab: FolderTab): String {
+        val history = tab.history
+        val lines = history.backStack.map { "$BACK\t" + encodeLocation(it) } +
+            listOf("$CURRENT\t" + encodeLocation(history.current)) +
+            history.forwardStack.map { "$FORWARD\t" + encodeLocation(it) } +
+            listOfNotNull(tab.trail?.let { "$TRAIL\t" + PercentCoding.encode(it) })
+        return lines.joinToString("\n")
+    }
+
+    /** The tab [encodeTab] wrote, with id [id]; null when the text is not a tab. */
+    fun decodeTab(text: String, id: Long): FolderTab? {
+        val lines = text.lines().filter { it.isNotBlank() }.map { it.substringBefore('\t') to it.substringAfter('\t', "") }
+        val locations = lines.filter { it.first != TRAIL }.map { (role, value) -> role to (decodeLine(value) ?: return null) }
+        val current = locations.singleOrNull { it.first == CURRENT }?.second ?: return null
+        val back = locations.takeWhile { it.first == BACK }.map { it.second }
+        val forward = locations.dropWhile { it.first != CURRENT }.drop(1).filter { it.first == FORWARD }.map { it.second }
+        val trail = lines.firstOrNull { it.first == TRAIL }?.let { PercentCoding.decode(it.second) } ?: current.folderPath
+        return FolderTab(id, History(back, current, forward), trail)
+    }
 
     private fun decodeLine(line: String): Location? =
         DECODERS[line.substringBefore('\t')]?.invoke(line.substringAfter('\t', ""))

@@ -2,6 +2,7 @@ package org.lineageos.pcfiles
 
 import android.app.Activity
 import android.app.Application
+import android.graphics.Rect
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -58,6 +59,8 @@ import org.lineageos.pcfiles.core.ShareProblem
 import org.lineageos.pcfiles.core.ShareResult
 import org.lineageos.pcfiles.core.ShareRules
 import org.lineageos.pcfiles.core.Selection
+import org.lineageos.pcfiles.ui.DroppedTab
+import org.lineageos.pcfiles.ui.TabDragHandler
 import org.lineageos.pcfiles.core.SortField
 import org.lineageos.pcfiles.core.StorageRoot
 import org.lineageos.pcfiles.core.StorageRoots
@@ -201,16 +204,21 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     // Window and tabs.
 
-    /** The first tabs: [locations] from the intent, else the last session (main window), else Home. */
-    fun start(locations: List<Location>, restoreSession: Boolean) {
+    /**
+     * The first tabs: [movedTab] (a tab moved from another window, with its history), else [locations] from the
+     * intent, else the last session (main window), else Home.
+     */
+    fun start(locations: List<Location>, restoreSession: Boolean, movedTab: FolderTab? = null) {
         if (tabs.tabs.isNotEmpty()) {
             locations.forEach { openTab(it) }
             return
         }
         hasAccess = services.storage.requestAllFilesAccess()
-        val session = services.settings.session.takeIf { restoreSession && locations.isEmpty() }
+        val session = services.settings.session.takeIf { restoreSession && locations.isEmpty() && movedTab == null }
             ?.let { TabSession.decode(it, nextTabId) }
-        val first = session ?: FolderTabs.of(FolderTab.at(nextTabId, locations.firstOrNull() ?: Location.Folder(home)))
+        val first = session ?: FolderTabs.of(
+            movedTab?.copy(id = nextTabId) ?: FolderTab.at(nextTabId, locations.firstOrNull() ?: Location.Folder(home)),
+        )
         nextTabId = first.tabs.maxOf { it.id } + 1
         tabs = first
         first.tabs.forEach { load(it.id) }
@@ -278,28 +286,29 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     private fun openWindowAt(location: Location?) =
         activityActions.trySend { activity -> MainActivity.openWindow(activity, location) }
 
-    /**
-     * Moves a tab into a window of its own (dragged off the tab bar, or "Move tab to new window"). The last
-     * tab of a window stays: it already is a window.
-     */
-    /** A tab dragged off the bar: any window takes it, and if none does it gets a window of its own. */
+    /** A tab dragged off the bar: a tab strip takes it, and if none does it gets a window of its own. */
     private var isOwnTabTaken = false
-    private var draggedTabId = -1L
 
-    val tabDrops = object : org.lineageos.pcfiles.ui.TabDragHandler {
-        override fun onTabDropped(location: Location, isOwn: Boolean) = this@FilesViewModel.onTabDropped(location, isOwn)
+    /** The tab of this window in a system drag, -1 when none: its own strip leaves it out when it counts slots. */
+    var draggedTabId = -1L
+        private set
 
-        override fun onOwnTabDragEnded(isTaken: Boolean) = this@FilesViewModel.onOwnTabDragEnded(isTaken)
+    val tabDrops = object : TabDragHandler {
+        override fun onTabDropped(dropped: DroppedTab, index: Int) = this@FilesViewModel.onTabDropped(dropped, index)
+
+        override fun onOwnTabDragEnded(isTaken: Boolean, bounds: Rect) = this@FilesViewModel.onOwnTabDragEnded(isTaken, bounds)
 
         override fun onOwnFileDragEnded(isAccepted: Boolean) = this@FilesViewModel.onOwnFileDragEnded(isAccepted)
     }
 
     private var dragSerial = 0L
 
-    fun startTabDrag(id: Long) {
+    /** Starts the drag of tab [id]; the number it returns goes with the drag, so the source learns who took it. */
+    fun startTabDrag(id: Long): Long {
         draggedTabId = id
         isOwnTabTaken = false
         dragSerial = TAB_DRAGS.incrementAndGet()
+        return dragSerial
     }
 
     /**
@@ -313,29 +322,45 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun onTabDropped(location: Location, isOwn: Boolean) {
-        if (isOwn) return run { isOwnTabTaken = true }
+    /** A tab dropped on this window's strip: its own tab moves to [index], another window's tab joins there. */
+    fun onTabDropped(dropped: DroppedTab, index: Int) {
+        if (dropped.isOwn) {
+            isOwnTabTaken = true
+            return moveTab(draggedTabId, index)
+        }
         // The windows of the app share this process: this is how the source learns that a window took its tab.
-        TAKEN_TAB_DRAG.set(TAB_DRAGS.get())
-        openTab(location)
+        TAKEN_TAB_DRAG.set(dropped.serial)
+        attachTab(dropped.tab, index)
+    }
+
+    /** A tab from another window, with its history, at [index]. */
+    private fun attachTab(tab: FolderTab, index: Int) {
+        val inserted = tabs.insert(tab.copy(id = nextTabId++), index)
+        selectTabs(inserted)
+        load(inserted.selectedId)
     }
 
     /**
-     * The drag of this window's tab ended. Dropped on its own window: nothing changes. Taken by another Files
-     * window: the tab closes here. Taken by nobody (the desktop, another app): it opens in a window of its own.
+     * The drag of this window's tab ended. Dropped on its own strip: it already moved. Taken by another Files
+     * window: the tab closes here (and the window, when it was its last tab). Let go anywhere else (this window's
+     * folder view, another window's, the desktop): it opens in a window of its own at [bounds].
      */
-    fun onOwnTabDragEnded(isTaken: Boolean) {
+    fun onOwnTabDragEnded(isTaken: Boolean, bounds: Rect) {
         val id = draggedTabId.also { draggedTabId = -1L }
         if (id < 0 || tabs.tabs.none { it.id == id } || isOwnTabTaken) return
         val isTakenByFiles = isTaken && TAKEN_TAB_DRAG.get() == dragSerial
         if (isTakenByFiles) return closeTab(id)
-        detachTab(id)
+        detachTab(id, bounds.takeUnless { it.isEmpty })
     }
 
-    fun detachTab(id: Long) {
+    /**
+     * Moves a tab into a window of its own (dragged off the tab bar, or "Move tab to new window"), with its
+     * history, at [bounds] when given. The last tab of a window stays: it already is a window.
+     */
+    fun detachTab(id: Long, bounds: Rect? = null) {
         if (tabs.tabs.size < 2) return
         val tab = tabs.tabs.firstOrNull { it.id == id } ?: return
-        openWindowAt(tab.location)
+        activityActions.trySend { activity -> MainActivity.openWindow(activity, tab, bounds) }
         closeTab(id)
     }
 

@@ -34,7 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +91,9 @@ private val DRAG_ELEVATION = 10.dp
 
 private const val SLIDE_MILLIS = 160
 
+/** The line that shows where a dropped tab goes. */
+private val DROP_MARKER_WIDTH = 3.dp
+
 /** The tab in hand, shared by the chips so the others know where to make room. */
 private class TabDrag {
     var id by mutableLongStateOf(-1L)
@@ -115,17 +125,74 @@ private class TabDrag {
     }
 }
 
+/** Where the chips are (root pixels) and where root pixels start in the window, for drops and new windows. */
+private class StripGeometry {
+    val chips = mutableMapOf<Long, Rect>()
+    var rootInWindow = Offset.Zero
+    var rootLeft = 0f
+
+    /** Whether the tab over the strip is this window's own (its slots leave it out). */
+    var isOwnOver = false
+
+    /** The slot a tab dropped at [x] (root pixels) goes to among [tabs]. */
+    fun indexAt(tabs: List<FolderTab>, x: Float): Int = tabs.count { tab -> chips[tab.id]?.let { it.center.x < x } ?: false }
+
+    /** Where the drop marker for slot [index] among [tabs] goes, in the strip's pixels. */
+    fun markerAt(tabs: List<FolderTab>, index: Int, gap: Float): Float? {
+        val rects = tabs.mapNotNull { chips[it.id] }
+        val x = rects.getOrNull(index)?.let { it.left - gap / 2 } ?: rects.lastOrNull()?.let { it.right + gap / 2 } ?: return null
+        return x - rootLeft
+    }
+
+    /** Where the pointer holds the tab (window pixels) once it is the first tab of a new window. */
+    fun gripOf(id: Long, firstId: Long, pointer: Offset): Offset {
+        val chip = chips[id] ?: Rect.Zero
+        val first = chips[firstId] ?: chip
+        return rootInWindow + Offset(first.left + pointer.x, chip.top + pointer.y)
+    }
+}
+
 private val TAB_ICONS: Map<Location, ImageVector> = mapOf(Location.Recent to Icons.Filled.History, Location.Trash to Icons.Filled.Delete)
 
-/** The tab strip, always on top like a browser's, with the "+" after the last tab. Drag a tab off the bar to move it to a new window. */
+/**
+ * The tab strip, always on top like a browser's, with the "+" after the last tab. Drag a tab off the bar to move
+ * it to a new window; tabs of any Files window dropped on the strip go where they are let go.
+ */
 @Composable
 fun TabBar(vm: FilesViewModel) {
     val tabs = vm.tabs.tabs
     if (tabs.isEmpty()) return
     val drag = remember { TabDrag() }
-    Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val geometry = remember { StripGeometry() }
+    var dropSlot by remember { mutableStateOf<Int?>(null) }
+    val gap = with(LocalDensity.current) { TAB_GAP.toPx() }
+    val markerWidth = with(LocalDensity.current) { DROP_MARKER_WIDTH.toPx() }
+    val markerColor = MaterialTheme.colorScheme.primary
+    // Its own tab leaves its slot, so the slots are counted without it.
+    val slotsFor = { isOwn: Boolean -> tabs.filterNot { isOwn && it.id == vm.draggedTabId } }
+    Row(
+        Modifier.fillMaxWidth().height(44.dp)
+            .onGloballyPositioned {
+                geometry.rootInWindow = it.positionInWindow() - it.positionInRoot()
+                geometry.rootLeft = it.positionInRoot().x
+            }
+            .tabStripDropTarget(
+                vm,
+                vm.tabDrops,
+                indexAt = { x, isOwn -> geometry.isOwnOver = isOwn; geometry.indexAt(slotsFor(isOwn), x) },
+                onHover = { dropSlot = it },
+            )
+            .drawWithContent {
+                drawContent()
+                val slot = dropSlot ?: return@drawWithContent
+                val x = geometry.markerAt(slotsFor(geometry.isOwnOver), slot, gap) ?: return@drawWithContent
+                drawRect(markerColor, topLeft = Offset(x - markerWidth / 2, size.height * 0.25f), size = Size(markerWidth, size.height * 0.65f))
+            }
+            .padding(start = 8.dp, end = 8.dp, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         tabs.forEachIndexed { index, tab ->
-            TabChip(vm, drag, tab, index, tabs.lastIndex, tab.id == vm.tabs.selectedId, Modifier.weight(1f, fill = false).widthIn(max = TAB_MAX_WIDTH))
+            TabChip(vm, drag, geometry, tab, index, tabs.lastIndex, tab.id == vm.tabs.selectedId, Modifier.weight(1f, fill = false).widthIn(max = TAB_MAX_WIDTH))
             Spacer(Modifier.width(TAB_GAP))
         }
         IconButton(onClick = { vm.run(FilesCommand.NEW_TAB) }, modifier = Modifier.size(32.dp)) {
@@ -135,7 +202,7 @@ fun TabBar(vm: FilesViewModel) {
 }
 
 @Composable
-private fun TabChip(vm: FilesViewModel, drag: TabDrag, tab: FolderTab, index: Int, lastIndex: Int, isSelected: Boolean, modifier: Modifier) {
+private fun TabChip(vm: FilesViewModel, drag: TabDrag, geometry: StripGeometry, tab: FolderTab, index: Int, lastIndex: Int, isSelected: Boolean, modifier: Modifier) {
     val roots by vm.services.roots.collectAsState()
     val interaction = remember { MutableInteractionSource() }
     val isHovered by interaction.collectIsHoveredAsState()
@@ -143,6 +210,8 @@ private fun TabChip(vm: FilesViewModel, drag: TabDrag, tab: FolderTab, index: In
     var offset by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     var left by remember { mutableFloatStateOf(0f) }
+    // Once the tab is in a system drag, the rest of this gesture (until the system cancels it) changes nothing.
+    var isHandedOff by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val gap = with(density) { TAB_GAP.toPx() }
@@ -166,6 +235,7 @@ private fun TabChip(vm: FilesViewModel, drag: TabDrag, tab: FolderTab, index: In
         modifier.height(36.dp).widthIn(min = 96.dp)
             .onGloballyPositioned {
                 left = it.positionInParent().x
+                geometry.chips[tab.id] = it.boundsInRoot()
                 if (index == lastIndex) drag.contentEnd = left + it.size.width
             }
             .zIndex(if (isInHand) 1f else 0f)
@@ -189,22 +259,27 @@ private fun TabChip(vm: FilesViewModel, drag: TabDrag, tab: FolderTab, index: In
             .pointerInput(tab.id, index, detachDistance) {
                 detectDragGestures(
                     onDragStart = {
+                        isHandedOff = false
                         vm.selectTab(tab.id)
                         drag.start(tab.id, index, width + gap)
                     },
                     onDrag = { change, amount ->
                         change.consume()
+                        if (isHandedOff) return@detectDragGestures
                         offset += amount.x
                         offsetY += amount.y
                         drag.steps = (offset / drag.slot).roundToInt().coerceIn(-index, lastIndex - index)
                         val pointerX = left + offset + change.position.x
                         val isOffBar = abs(offsetY) > detachDistance || pointerX < -detachDistance || pointerX > drag.contentEnd + detachDistance
                         if (isOffBar) {
+                            isHandedOff = true
                             offset = 0f
                             offsetY = 0f
                             drag.stop()
-                            vm.startTabDrag(tab.id)
-                            startTabDrag(androidView, tab.location, title, DragColors(colors.primaryContainer.toArgb(), colors.onPrimaryContainer.toArgb()), vm)
+                            val grip = geometry.gripOf(tab.id, vm.tabs.tabs.first().id, change.position)
+                            val serial = vm.startTabDrag(tab.id)
+                            val state = TabInFlight(vm, grip.x.roundToInt(), grip.y.roundToInt())
+                            startTabDrag(androidView, tab, serial, title, DragColors(colors.primaryContainer.toArgb(), colors.onPrimaryContainer.toArgb()), state)
                         }
                     },
                     onDragEnd = {

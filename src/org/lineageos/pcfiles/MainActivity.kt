@@ -1,9 +1,11 @@
 package org.lineageos.pcfiles
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowInsetsController
@@ -13,10 +15,12 @@ import androidx.lifecycle.ViewModelProvider
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 import org.lineageos.pcfiles.core.ExternalStorageDocs
+import org.lineageos.pcfiles.core.FolderTab
 import org.lineageos.pcfiles.core.Location
 import org.lineageos.pcfiles.core.Paths
 import org.lineageos.pcfiles.core.folderPath
 import org.lineageos.pcfiles.core.StorageRoots
+import org.lineageos.pcfiles.core.TabSession
 import org.lineageos.pcfiles.ui.FilesScreen
 import org.lineageos.pcfiles.ui.FilesTheme
 
@@ -36,7 +40,8 @@ open class MainActivity : ComponentActivity() {
         isMainWindow = claimSession()
         viewModel.isMainWindow = isMainWindow
         val locations = if (savedInstanceState == null) route(intent) else emptyList()
-        viewModel.start(locations, restoreSession = isMainWindow)
+        val movedTab = if (savedInstanceState == null) readMovedTab(intent) else null
+        viewModel.start(locations, restoreSession = isMainWindow, movedTab = movedTab)
         if (savedInstanceState == null) revealAsked(intent)
         if (savedInstanceState == null) askEmptyTrash(intent)
         setContent {
@@ -65,6 +70,10 @@ open class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) viewModel.syncClipboard()
     }
+
+    /** A tab moved here from another window (dragged off its bar), with its history. */
+    private fun readMovedTab(intent: Intent): FolderTab? =
+        intent.getStringExtra(EXTRA_TAB)?.let { TabSession.decodeTab(it, id = 0L) }
 
     /** The desktop's Trash menu: shows the trash and asks to empty it. */
     private fun askEmptyTrash(intent: Intent) {
@@ -136,6 +145,8 @@ open class MainActivity : ComponentActivity() {
         const val EXTRA_PLACE = "org.lineageos.pcfiles.extra.PLACE"
         /** With the Trash entry point: asks to empty the trash (the desktop's Trash menu). */
         const val EXTRA_EMPTY_TRASH = "org.lineageos.pcfiles.extra.EMPTY_TRASH"
+        /** A tab moved to a new window, with its history ([TabSession.encodeTab]). */
+        private const val EXTRA_TAB = "org.lineageos.pcfiles.extra.TAB"
         /** The launcher entry of the desktop's Trash icon (an alias of this activity, see the manifest). */
         private const val TRASH_ALIAS = "org.lineageos.pcfiles.TrashActivity"
         private val PLACES: Map<String, Location> = mapOf("recent" to Location.Recent, "trash" to Location.Trash)
@@ -149,6 +160,15 @@ open class MainActivity : ComponentActivity() {
             location?.folderPath?.let { intent.putExtra(EXTRA_PATH, it) }
             location?.let { PLACE_NAMES[it] }?.let { intent.putExtra(EXTRA_PLACE, it) }
             activity.startActivity(intent)
+        }
+
+        /** A window for [tab] (moved out of another window, with its history), at [bounds] (screen pixels) when given. */
+        fun openWindow(activity: Activity, tab: FolderTab, bounds: Rect?) {
+            val intent = Intent(activity, NewWindowActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_TAB, TabSession.encodeTab(tab))
+            val options = bounds?.let { ActivityOptions.makeBasic().setLaunchBounds(it).toBundle() }
+            activity.startActivity(intent, options)
         }
     }
 

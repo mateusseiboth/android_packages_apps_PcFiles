@@ -6,8 +6,11 @@ import android.content.ClipDescription
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Point
+import android.graphics.Rect
 import android.graphics.RectF
 import android.net.Uri
+import android.os.PersistableBundle
+import android.view.DragEvent
 import android.view.View
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.runtime.Composable
@@ -25,7 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.lineageos.pcfiles.FileShareProvider
-import org.lineageos.pcfiles.core.Location
+import org.lineageos.pcfiles.core.FolderTab
 import org.lineageos.pcfiles.core.TabSession
 import org.lineageos.pcfiles.core.FileEntry
 
@@ -35,23 +38,50 @@ private const val LONG_HOVER_MILLIS = 700L
 /** The mime type of a tab in flight between windows. */
 const val TAB_MIME = "application/x-pcfiles-tab"
 
+/** The clip extra with the number of the tab drag, so the source learns which window took it. */
+private const val EXTRA_TAB_DRAG = "org.lineageos.pcfiles.extra.TAB_DRAG"
+
 /**
- * Starts a system drag of a tab ([location] as text). Any Files window takes it as a new tab; [owner] tells
- * the source window apart when the drag ends.
+ * The local state of a tab drag (only its source window sees it): whose tab it is, and where the pointer holds
+ * it, in pixels from the window's top left corner, so a new window opens with the tab under the pointer.
  */
-fun startTabDrag(view: View, location: Location, label: String, colors: DragColors, owner: Any) {
-    val clip = ClipData(ClipDescription(DRAG_LABEL, arrayOf(TAB_MIME)), ClipData.Item(TabSession.encodeLocation(location)))
-    // Not DRAG_FLAG_GLOBAL: windows of the same app get the drag anyway, and other apps (the desktop) must not take it.
-    view.startDragAndDrop(clip, FileDragShadow(view, label, colors), owner, 0)
+class TabInFlight(val owner: Any, val gripX: Int, val gripY: Int)
+
+/**
+ * Starts a system drag of [tab] (its history as text, see [TabSession.encodeTab]). Every Files window sees it
+ * and its tab strip takes it; [serial] lets the source tell that another window took it.
+ */
+fun startTabDrag(view: View, tab: FolderTab, serial: Long, label: String, colors: DragColors, state: TabInFlight) {
+    val description = ClipDescription(DRAG_LABEL, arrayOf(TAB_MIME))
+    description.extras = PersistableBundle().apply { putLong(EXTRA_TAB_DRAG, serial) }
+    val clip = ClipData(description, ClipData.Item(TabSession.encodeTab(tab)))
+    // Across the windows of this app only: other apps (the desktop) never see a tab.
+    view.startDragAndDrop(clip, FileDragShadow(view, label, colors), state, View.DRAG_FLAG_GLOBAL_SAME_APPLICATION)
 }
 
-/** What a window does with tabs dropped on it, and with its own tab when the drag ends. */
-interface TabDragHandler {
-    /** A tab from another window (or this one) was dropped here. */
-    fun onTabDropped(location: Location, isOwn: Boolean)
+/** A tab dragged from a Files window: what it shows, the drag's number and whether it is this window's own. */
+class DroppedTab(val tab: FolderTab, val serial: Long, val isOwn: Boolean)
 
-    /** The drag of this window's own tab ended: [isTaken] when some window took it. */
-    fun onOwnTabDragEnded(isTaken: Boolean)
+/** The tab a drag carries, or null when it is not a Files tab. */
+private fun readDroppedTab(drag: DragEvent, owner: Any): DroppedTab? {
+    val description = drag.clipDescription ?: return null
+    if (description.label?.toString() != DRAG_LABEL || !description.hasMimeType(TAB_MIME)) return null
+    val text = drag.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() ?: return null
+    val tab = TabSession.decodeTab(text, id = 0L) ?: return null
+    val serial = description.extras?.getLong(EXTRA_TAB_DRAG, -1L) ?: -1L
+    return DroppedTab(tab, serial, (drag.localState as? TabInFlight)?.owner === owner)
+}
+
+/** What a window does with tabs dropped on its strip, and with its own tab when the drag ends. */
+interface TabDragHandler {
+    /** A tab from another window (or this one) was dropped on the strip, to go at [index]. */
+    fun onTabDropped(dropped: DroppedTab, index: Int)
+
+    /**
+     * The drag of this window's own tab ended: [isTaken] when some strip took it. Otherwise [bounds] is where a
+     * window of its own goes (screen pixels), with the tab under the drop point.
+     */
+    fun onOwnTabDragEnded(isTaken: Boolean, bounds: Rect)
 
     /** A drag of files that started in this window ended: [isAccepted] when a target took them (the desktop, another app). */
     fun onOwnFileDragEnded(isAccepted: Boolean)
@@ -60,36 +90,98 @@ interface TabDragHandler {
 /** The local state of a file drag, so its window knows the drag is its own when it ends. */
 class FileDrag(val owner: Any)
 
-/** Accepts tabs dragged between Files windows anywhere in the window. */
+/**
+ * Follows the drags this window started, to learn how they ended. A tab dropped outside every tab strip (this
+ * window's folder view, another window's, the desktop) ends untaken, and the system reports where it was let go.
+ */
 @Composable
 fun Modifier.tabDropTarget(owner: Any, handler: TabDragHandler): Modifier {
     val current by rememberUpdatedState(handler)
+    val activity = LocalContext.current as? Activity
     val target = remember {
         object : DragAndDropTarget {
-            override fun onDrop(event: DragAndDropEvent): Boolean {
-                val drag = event.toAndroidDragEvent()
-                if (drag.localState is FileDrag) return false
-                val text = drag.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() ?: return false
-                val location = TabSession.decodeLocation(text) ?: return false
-                current.onTabDropped(location, drag.localState === owner)
-                return true
-            }
+            // Tabs are taken only by a tab strip (tabStripDropTarget).
+            override fun onDrop(event: DragAndDropEvent): Boolean = false
 
             override fun onEnded(event: DragAndDropEvent) {
                 val drag = event.toAndroidDragEvent()
                 val state = drag.localState
-                if (state === owner) current.onOwnTabDragEnded(drag.result)
+                (state as? TabInFlight)?.takeIf { it.owner === owner }?.let { tab ->
+                    current.onOwnTabDragEnded(drag.result, activity?.let { buildWindowBounds(it, drag, tab) } ?: Rect())
+                }
                 if ((state as? FileDrag)?.owner === owner) current.onOwnFileDragEnded(drag.result)
             }
         }
     }
-    // Also joins the drags of this window's own files, only to learn how they ended (the source folder reloads).
     return dragAndDropTarget(
         shouldStartDragAndDrop = { event ->
-            event.mimeTypes().contains(TAB_MIME) || (event.toAndroidDragEvent().localState as? FileDrag)?.owner === owner
+            val state = event.toAndroidDragEvent().localState
+            (state as? TabInFlight)?.owner === owner || (state as? FileDrag)?.owner === owner
         },
         target = target,
     )
+}
+
+/** Keeps this much of a new window (pixels) on the screen, so its caption can be grabbed. */
+private const val MIN_VISIBLE_PX = 120
+
+/**
+ * The bounds of a window for a tab let go at the drag's end point (window pixels, given to the source only
+ * when no target took it): the source window's size, placed so the pointer holds the new window's first tab.
+ */
+private fun buildWindowBounds(activity: Activity, drag: DragEvent, tab: TabInFlight): Rect {
+    val origin = IntArray(2).also { activity.window.decorView.getLocationOnScreen(it) }
+    val size = activity.windowManager.currentWindowMetrics.bounds
+    val screen = activity.windowManager.maximumWindowMetrics.bounds
+    val left = (origin[0] + drag.x.toInt() - tab.gripX)
+        .coerceIn(screen.left - size.width() + MIN_VISIBLE_PX, (screen.right - MIN_VISIBLE_PX).coerceAtLeast(screen.left))
+    val top = (origin[1] + drag.y.toInt() - tab.gripY)
+        .coerceIn(screen.top, (screen.bottom - MIN_VISIBLE_PX).coerceAtLeast(screen.top))
+    return Rect(left, top, left + size.width(), top + size.height())
+}
+
+/**
+ * Takes Files tabs dropped on a tab strip. [indexAt] turns the drop point (x in root pixels) into the position
+ * the tab goes to, given whether it is this window's own tab; [onHover] follows that position while a tab is
+ * over the strip, null when it leaves.
+ */
+@Composable
+fun Modifier.tabStripDropTarget(
+    owner: Any,
+    handler: TabDragHandler,
+    indexAt: (x: Float, isOwn: Boolean) -> Int,
+    onHover: (Int?) -> Unit,
+): Modifier {
+    val current by rememberUpdatedState(handler)
+    val currentIndexAt by rememberUpdatedState(indexAt)
+    val currentHover by rememberUpdatedState(onHover)
+    val target = remember {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) = hover(event)
+
+            override fun onMoved(event: DragAndDropEvent) = hover(event)
+
+            override fun onExited(event: DragAndDropEvent) = currentHover(null)
+
+            override fun onEnded(event: DragAndDropEvent) = currentHover(null)
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                currentHover(null)
+                val drag = event.toAndroidDragEvent()
+                val dropped = readDroppedTab(drag, owner) ?: return false
+                current.onTabDropped(dropped, currentIndexAt(drag.x, dropped.isOwn))
+                return true
+            }
+
+            private fun hover(event: DragAndDropEvent) {
+                val drag = event.toAndroidDragEvent()
+                val isOwn = (drag.localState as? TabInFlight)?.owner === owner
+                // The event is in the Compose view's pixels, which are the root's.
+                currentHover(currentIndexAt(drag.x, isOwn))
+            }
+        }
+    }
+    return dragAndDropTarget(shouldStartDragAndDrop = { event -> TAB_MIME in event.mimeTypes() }, target = target)
 }
 
 /**
