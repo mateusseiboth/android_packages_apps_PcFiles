@@ -572,8 +572,10 @@ static void sweep_stopped_users(const struct env *env)
 static int listen_on(const char *path)
 {
 	const char *inherited = getenv(ANDROID_SOCKET_ENV);
+	/* init only binds a service's socket; without listen() select() kept reporting it ready, accept() failed and
+	 * the loop spun a CPU core with nothing to do. */
 	if (inherited && !path)
-		return atoi(inherited);
+		return listen(atoi(inherited), 8) ? -1 : atoi(inherited);
 	struct sockaddr_un addr = { .sun_family = AF_UNIX };
 	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
 	if (fd < 0 || !path || strlen(path) >= sizeof addr.sun_path)
@@ -591,7 +593,12 @@ static int wait_client(int server)
 	struct timeval tv = { SWEEP_MS / 1000, 0 };
 	FD_ZERO(&set);
 	FD_SET(server, &set);
-	return select(server + 1, &set, NULL, NULL, &tv) > 0 ? accept4(server, NULL, NULL, SOCK_CLOEXEC) : -1;
+	int ready = select(server + 1, &set, NULL, NULL, &tv);
+	int client = ready > 0 ? accept4(server, NULL, NULL, SOCK_CLOEXEC) : -1;
+	/* A socket that keeps failing waits instead of spinning. */
+	if (ready < 0 || (ready > 0 && client < 0 && errno != EINTR && errno != EAGAIN))
+		sleep(1);
+	return client;
 }
 
 int main(int argc, char **argv)
