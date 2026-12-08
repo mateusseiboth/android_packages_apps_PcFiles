@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pliki</string>
+
+    <!-- Sidebar and path bar -->
+    <string name="place_recent">Ostatnie</string>
+    <string name="place_home">Katalog główny</string>
+    <string name="place_desktop">Pulpit</string>
+    <string name="place_documents">Dokumenty</string>
+    <string name="place_downloads">Pobrane</string>
+    <string name="place_pictures">Obrazy</string>
+    <string name="place_music">Muzyka</string>
+    <string name="place_videos">Wideo</string>
+    <string name="place_trash">Kosz</string>
+    <string name="place_device">Urządzenie</string>
+
+    <!-- Type column -->
+    <string name="kind_folder">Folder</string>
+    <string name="kind_image">Obraz</string>
+    <string name="kind_video">Wideo</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_pdf">Dokument PDF</string>
+    <string name="kind_document">Dokument</string>
+    <string name="kind_spreadsheet">Arkusz kalkulacyjny</string>
+    <string name="kind_presentation">Prezentacja</string>
+    <string name="kind_text">Tekst</string>
+    <string name="kind_code">Kod źródłowy</string>
+    <string name="kind_archive">Archiwum</string>
+    <string name="kind_apk">Aplikacja Androida</string>
+    <string name="kind_other">Plik</string>
+
+    <!-- List columns -->
+    <string name="column_name">Nazwa</string>
+    <string name="column_size">Rozmiar</string>
+    <string name="column_type">Typ</string>
+    <string name="column_modified">Zmodyfikowany</string>
+    <string name="column_location">Lokalizacja</string>
+    <string name="column_original_location">Oryginalna lokalizacja</string>
+    <string name="column_trashed_on">Przeniesiony do kosza</string>
+    <string name="date_yesterday_at">Wczoraj %1$s</string>
+
+    <!-- Actions -->
+    <string name="action_back">Wróć</string>
+    <string name="action_forward">Do przodu</string>
+    <string name="action_up">Folder nadrzędny</string>
+    <string name="action_search">Szukaj</string>
+    <string name="action_list_view">Widok listy</string>
+    <string name="action_grid_view">Widok kafelków</string>
+    <string name="action_view_options">Opcje</string>
+    <string name="action_more">Menu główne</string>
+    <string name="action_sidebar">Pasek boczny</string>
+    <string name="action_close_search">Zamknij wyszukiwarkę</string>
+    <string name="action_new_tab">Nowa karta</string>
+    <string name="action_close_tab">Zamknij kartę</string>
+    <string name="action_close_other_tabs">Zamknij inne karty</string>
+    <string name="action_move_tab_to_window">Przenieś kartę do nowego okna</string>
+    <string name="action_reopen_tab">Otwórz ostatnio zamkniętą kartę</string>
+    <string name="action_new_window">Nowe okno</string>
+    <string name="action_new_folder">Nowy folder...</string>
+    <string name="action_open">Otwórz</string>
+    <string name="action_open_with_app">Otwórz za pomocą %1$s</string>
+    <string name="action_open_with">Otwórz za pomocą...</string>
+    <string name="action_open_in_new_tab">Otwórz w nowej karcie</string>
+    <string name="action_open_in_new_window">Otwórz w nowym oknie</string>
+    <string name="action_cut">Wytnij</string>
+    <string name="action_copy">Kopiuj</string>
+    <string name="action_copy_path">Kopiuj jako ścieżkę</string>
+    <string name="action_paste">Wklej</string>
+    <string name="action_paste_into">Wklej do folderu</string>
+    <string name="action_rename">Zmień nazwę...</string>
+    <string name="action_rename_short">Zmień nazwę</string>
+    <string name="action_compress">Kompresuj...</string>
+    <string name="action_extract">Wypakuj tutaj</string>
+    <string name="action_share">Udostępnij</string>
+    <string name="action_add_bookmark">Dodaj do zakładek</string>
+    <string name="action_remove_bookmark">Usuń z zakładek</string>
+    <string name="action_rename_bookmark">Zmień nazwę zakładki</string>
+    <string name="action_trash">Przenieś do kosza</string>
+    <string name="action_delete_forever">Usuń trwale...</string>
+    <string name="action_delete">Usuń</string>
+    <string name="action_restore">Przywróć</string>
+    <string name="action_empty_trash">Opróżnij kosz...</string>
+    <string name="action_empty_trash_short">Opróżnij kosz</string>
+    <string name="action_properties">Preferencje</string>
+    <string name="action_select_all">Zaznacz wszystko</string>
+    <string name="action_show_hidden">Pokaż ukryte pliki</string>
+    <string name="action_reload">Odśwież</string>
+    <string name="action_sort_reversed">Odwróć kolejność</string>
+    <string name="action_zoom_in">Przybliż</string>
+    <string name="action_zoom_out">Oddal</string>
+    <string name="action_zoom_reset">Standardowy rozmiar</string>
+    <string name="action_undo">Cofnij</string>
+    <string name="action_shortcuts">Skróty klawiszowe</string>
+    <string name="action_eject">Wysuń</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_close">Zamknij</string>
+    <string name="action_create">Utwórz</string>
+    <string name="action_skip">Pomiń</string>
+    <string name="action_keep_both">Zachowaj oba</string>
+    <string name="action_replace">Zamień</string>
+    <string name="action_merge">Połącz</string>
+    <string name="action_go_home">Przejdź do katalogu głównego</string>
+    <string name="action_allow_access">Zezwól na dostęp</string>
+
+    <!-- Header fields -->
+    <string name="hint_location">Wpisz ścieżkę folderu</string>
+    <string name="hint_search">Szukaj</string>
+    <string name="search_subfolders">Podfoldery</string>
+
+    <!-- Empty and broken listings -->
+    <string name="empty_folder">Ten folder jest pusty.</string>
+    <string name="empty_no_results">Brak wyników.</string>
+    <string name="empty_trash">Kosz jest pusty.</string>
+    <string name="empty_recent">Brak ostatnich plików.</string>
+    <string name="empty_not_found">Ten folder już nie istnieje.</string>
+    <string name="empty_no_access">Zezwól na dostęp do plików aby wyświetlić ten folder.</string>
+    <string name="empty_cannot_open">Ten folder nie może zostać otwarty.</string>
+    <string name="trash_hint">Wybierz elementy do przywrócenia lub usuń je.</string>
+
+    <!-- Status -->
+    <string name="status_searching">Wyszukiwanie...</string>
+    <string name="status_selected_one">Zaznaczono „%1$s” (%2$s)</string>
+    <plurals name="status_selected">
+		<item quantity="one">Zaznaczono %1$d element (%2$s)</item>
+		<item quantity="few">Zaznaczono %1$d elementy (%2$s)</item>
+		<item quantity="many">Zaznaczono %1$d elementów (%2$s)</item>
+		<item quantity="other">Zaznaczono %1$d elementów (%2$s)</item>
+    </plurals>
+    <plurals name="size_bytes">
+		<item quantity="one">%1$d bajt</item>
+		<item quantity="few">%1$d bajty</item>
+		<item quantity="many">%1$d bajtów</item>
+		<item quantity="other">%1$d bajtów</item>
+    </plurals>
+    <plurals name="size_items">
+		<item quantity="one">%1$d element</item>
+		<item quantity="few">%1$d elementy</item>
+		<item quantity="many">%1$d elementów</item>
+		<item quantity="other">%1$d elementów</item>
+    </plurals>
+
+    <!-- Names -->
+    <string name="dialog_new_folder">Nowy folder</string>
+    <string name="new_folder_name">Nowy folder</string>
+    <string name="dialog_rename_file">Zmień nazwę</string>
+    <string name="dialog_rename_folder">Zmień nazwę folderu</string>
+    <string name="dialog_compress">Kompresuj</string>
+    <string name="archive_name">Archiwum</string>
+    <string name="dialog_rename_bookmark">Zmień nazwę zakładki</string>
+    <!-- Added to the name of a copy made in the same folder: "photo (copy).jpg" -->
+    <string name="copy_word">kopia</string>
+    <string name="name_has_slash">Nazwy nie mogą zawierać „/”.</string>
+    <string name="name_dot">„.” i „..” nie są poprawnymi nazwami.</string>
+    <string name="name_too_long">Ta nazwa jest zbyt długa.</string>
+    <string name="name_exists">Ta nazwa jest już zajęta.</string>
+    <string name="name_hidden">Nazwy zaczynające się od kropki są ukryte.</string>
+
+    <!-- Delete -->
+    <string name="dialog_delete_one">Usunąć trwale „%1$s”?</string>
+    <plurals name="dialog_delete_many">
+		<item quantity="one">Usunąć trwale %1$d element?</item>
+		<item quantity="few">Usunąć trwale %1$d elementy?</item>
+		<item quantity="many">Usunąć trwale %1$d elementów?</item>
+		<item quantity="other">Usunąć trwale %1$d elementów?</item>
+    </plurals>
+    <string name="dialog_delete_text">Ta operacja nie może zostać cofnięta.</string>
+    <string name="dialog_empty_trash">Opróżnić kosz?</string>
+    <plurals name="dialog_trash_failed">
+		<item quantity="one">Nie można przenieść %1$d elementu do kosza</item>
+		<item quantity="few">Nie można przenieść %1$d elementów do kosza</item>
+		<item quantity="many">Nie można przenieść %1$d elementów do kosza</item>
+		<item quantity="other">Nie można przenieść %1$d elementów do kosza</item>
+    </plurals>
+    <string name="dialog_trash_failed_text">Zamiast tego usunąć trwale?</string>
+
+    <!-- Properties -->
+    <string name="property_type">Typ</string>
+    <string name="property_size">Rozmiar</string>
+    <string name="property_location">Lokalizacja</string>
+    <string name="property_trashed_on">Przeniesiony do kosza</string>
+    <string name="property_modified">Zmodyfikowany</string>
+    <string name="property_accessed">Uzyskano dostęp</string>
+    <string name="property_free_space">Wolne miejsce</string>
+    <string name="property_free_of">%1$s z %2$s</string>
+    <string name="property_size_bytes">%1$s (%2$d bajtów)</string>
+    <string name="property_size_items">%1$s, %2$s</string>
+    <string name="property_counting">Przeliczanie...</string>
+
+    <!-- Open with -->
+    <string name="dialog_open_with">Otwórz %1$s za pomocą</string>
+    <string name="dialog_open_with_none">Żadna aplikacja nie jest w stanie otworzyć tego pliku.</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_replace_title">Zamienić „%1$s”?</string>
+    <string name="conflict_merge_title">Połączyć z folderem „%1$s”?</string>
+    <string name="conflict_replace_text">Plik o tej nazwie już istnieje w folderze „%1$s”.</string>
+    <string name="conflict_merge_text">Folder o tej nazwie już istnieje w folderze „%1$s”.</string>
+    <string name="conflict_original">Oryginalny</string>
+    <string name="conflict_new">Zamień na</string>
+    <string name="conflict_apply_to_all">Zastosuj do wszystkich</string>
+
+    <!-- Keyboard shortcuts -->
+    <string name="shortcut_next_tab">Następna karta</string>
+    <string name="shortcut_tab_number">Przejdź do karty</string>
+    <string name="shortcut_location">Wpisz ścieżkę</string>
+    <string name="shortcut_views">Widok listy lub kafelków</string>
+    <string name="shortcut_zoom">Przybliżenie</string>
+
+    <!-- Messages -->
+    <string name="message_location_not_found">Nie znaleziono „%1$s”.</string>
+    <string name="message_into_itself">Nie można przenieść folderu do samego siebie.</string>
+    <string name="message_rename_failed">Nie można zmienić nazwy „%1$s”.</string>
+    <string name="message_new_folder_failed">Nie udało się utworzyć folderu.</string>
+    <string name="message_nothing_to_undo">Nic do cofnięcia.</string>
+    <string name="message_undo_failed">Nie udało się cofnąć wszystkiego.</string>
+    <string name="message_restore_to_open">Przywróć element aby go otworzyć.</string>
+    <string name="volume_unnamed">Wolumin %1$s</string>
+    <string name="message_ejected">„%1$s” może zostać odłączony.</string>
+    <string name="message_unmounted">„%1$s” został odmontowany.</string>
+    <string name="message_eject_failed">Nie udało się wysunąć „%1$s”.</string>
+    <plurals name="message_path_copied">
+		<item quantity="one">Skopiowano %1$d ścieżkę.</item>
+		<item quantity="few">Skopiowano %1$d ścieżki.</item>
+		<item quantity="many">Skopiowano %1$d ścieżek.</item>
+		<item quantity="other">Skopiowano %1$d ścieżek.</item>
+    </plurals>
+    <plurals name="message_job_errors">
+		<item quantity="one">Nie udało się przetworzyć %1$d elementu.</item>
+		<item quantity="few">Nie udało się przetworzyć %1$d elementów.</item>
+		<item quantity="many">Nie udało się przetworzyć %1$d elementów.</item>
+		<item quantity="other">Nie udało się przetworzyć %1$d elementów.</item>
+    </plurals>
+
+    <!-- Operations -->
+    <string name="notification_channel">Operacje na plikach</string>
+    <plurals name="jobs_running">
+		<item quantity="one">%1$d operacja jest uruchomiona</item>
+		<item quantity="few">%1$d operacje są uruchomione</item>
+		<item quantity="many">%1$d operacji jest uruchomione</item>
+		<item quantity="other">%1$d operacji jest uruchomione</item>
+    </plurals>
+    <string name="job_bytes">%1$s z %2$s</string>
+    <string name="job_items">%1$d z %2$d</string>
+    <plurals name="job_copy">
+		<item quantity="one">Kopiowanie %1$d elementu do „%2$s”</item>
+		<item quantity="few">Kopiowanie %1$d elementów do „%2$s”</item>
+		<item quantity="many">Kopiowanie %1$d elementów do „%2$s”</item>
+		<item quantity="other">Kopiowanie %1$d elementów do „%2$s”</item>
+    </plurals>
+    <plurals name="job_move">
+		<item quantity="one">Przenoszenie %1$d elementu do „%2$s”</item>
+		<item quantity="few">Przenoszenie %1$d elementów do „%2$s”</item>
+		<item quantity="many">Przenoszenie %1$d elementów do „%2$s”</item>
+		<item quantity="other">Przenoszenie %1$d elementów do „%2$s”</item>
+    </plurals>
+    <plurals name="job_trash">
+		<item quantity="one">Przenoszenie %1$d elementu do kosza</item>
+		<item quantity="few">Przenoszenie %1$d elementów do kosza</item>
+		<item quantity="many">Przenoszenie %1$d elementów do kosza</item>
+		<item quantity="other">Przenoszenie %1$d elementów do kosza</item>
+    </plurals>
+    <plurals name="job_delete">
+		<item quantity="one">Usuwanie %1$d elementu</item>
+		<item quantity="few">Usuwanie %1$d elementów</item>
+		<item quantity="many">Usuwanie %1$d elementów</item>
+		<item quantity="other">Usuwanie %1$d elementów</item>
+    </plurals>
+    <plurals name="job_restore">
+		<item quantity="one">Przywracanie %1$d elementu</item>
+		<item quantity="few">Przywracanie %1$d elementów</item>
+		<item quantity="many">Przywracanie %1$d elementów</item>
+		<item quantity="other">Przywracanie %1$d elementów</item>
+    </plurals>
+    <plurals name="job_empty_trash">
+		<item quantity="one">Opróżnianie kosza</item>
+		<item quantity="few">Opróżnianie kosza</item>
+		<item quantity="many">Opróżnianie kosza</item>
+		<item quantity="other">Opróżnianie kosza</item>
+    </plurals>
+    <plurals name="job_compress">
+		<item quantity="one">Kompresowanie %1$d elementu do „%2$s”</item>
+		<item quantity="few">Kompresowanie %1$d elementów do „%2$s”</item>
+		<item quantity="many">Kompresowanie %1$d elementów do „%2$s”</item>
+		<item quantity="other">Kompresowanie %1$d elementów do „%2$s”</item>
+    </plurals>
+    <plurals name="job_extract">
+		<item quantity="one">Wypakowywanie „%2$s”</item>
+		<item quantity="few">Wypakowywanie „%2$s”</item>
+		<item quantity="many">Wypakowywanie „%2$s”</item>
+		<item quantity="other">Wypakowywanie „%2$s”</item>
+    </plurals>
+    <plurals name="job_import">
+		<item quantity="one">Kopiowanie %1$d elementu do „%2$s”</item>
+		<item quantity="few">Kopiowanie %1$d elementów do „%2$s”</item>
+		<item quantity="many">Kopiowanie %1$d elementów do „%2$s”</item>
+		<item quantity="other">Kopiowanie %1$d elementów do „%2$s”</item>
+    </plurals>
+
+    <!-- All files access -->
+    <string name="access_title">Zezwól na dostęp do swoich plików</string>
+    <string name="access_text">Aplikacja Pliki potrzebuje dostępu do wszystkich plików żeby wyświetlić twoje foldery.</string>
+    <string name="sidebar_places">Miejsca</string>
+    <string name="sidebar_devices">Urządzenia</string>
+    <string name="sidebar_bookmarks">Zakładki</string>
+
+	<!-- Network shares -->
+    <string name="sidebar_network">Sieć</string>
+    <string name="action_connect_to_server">Połącz z serwerem</string>
+    <string name="action_connect">Połącz</string>
+    <string name="action_disconnect">Rozłącz</string>
+    <string name="action_save">Zapisz</string>
+    <string name="action_remove">Usuń</string>
+    <string name="action_edit_connection">Edytuj połączenie</string>
+    <string name="action_forget_connection">Usuń połączenie</string>
+    <string name="action_find_servers">Znajdź serwery</string>
+    <string name="action_list_exports">Pokaż foldery</string>
+    <string name="dialog_share_new">Połącz z serwerem</string>
+    <string name="dialog_share_edit">Edytuj połączenie</string>
+    <string name="dialog_share_find">Serwery w sieci</string>
+    <string name="dialog_share_find_empty">Szukanie serwerów…</string>
+    <string name="dialog_forget_share">Usunąć „%1$s”?</string>
+    <string name="dialog_forget_share_text">Połączenie i powiązane z nim hasło zostaną usunięte. Pliki na serwerze pozostaną nienaruszone.</string>
+    <string name="share_protocol_smb">Windows (SMB)</string>
+    <string name="share_protocol_nfs">NFS</string>
+    <string name="share_protocol_sftp">SFTP</string>
+    <string name="share_protocol_ftp">FTP</string>
+    <string name="share_protocol_ftps">FTP z TLS</string>
+    <string name="share_protocol_webdav">WebDAV</string>
+    <string name="share_protocol_webdavs">WebDAV (bezpieczny)</string>
+    <string name="share_name">Nazwa</string>
+    <string name="share_server">Serwer</string>
+    <string name="share_port">Port</string>
+    <string name="share_folder_smb">Udostępniony folder, na przykład Dokumenty</string>
+    <string name="share_folder_nfs">Folder na serwerze, na przykład /srv/pliki</string>
+    <string name="share_folder_other">Folder (opcjonalnie)</string>
+    <string name="share_user">Użytkownik</string>
+    <string name="share_password">Hasło</string>
+    <string name="share_password_saved">Zostaw puste, aby użyć zapisanego hasła.</string>
+    <string name="share_domain">Domena (opcjonalnie)</string>
+    <string name="share_guest">Zaloguj się jako gość</string>
+    <string name="share_auto">Połącz kiedy się zaloguję</string>
+    <string name="share_problem_no_name">Wpisz nazwę.</string>
+    <string name="share_problem_no_host">Wpisz adres serwera.</string>
+    <string name="share_problem_bad_port">Port to liczba od 1 do 65535.</string>
+    <string name="share_problem_no_path">Wpisz nazwę folderu, z którym chcesz się połączyć.</string>
+    <string name="share_problem_no_user">Wpisz nazwę użytkownika.</string>
+    <string name="message_share_denied">„%1$s” odrzucił nazwę użytkownika lub hasło. Sprawdź je i spróbuj ponownie.</string>
+    <string name="message_share_unreachable">„%1$s” nie odpowiada. Sprawdź poprawność adresu i stan sieci.</string>
+    <string name="message_share_not_found">Nie znaleziono folderu na „%1$s”. Upewnij się, czy nazwa jest poprawna.</string>
+    <string name="message_share_unsupported">Ten rodzaj połączenia nie jest dostępny na tym komputerze.</string>
+    <string name="message_share_busy">„%1$s” jest w użyciu. Zamknij program, który go używa i spróbuj ponownie.</string>
+    <string name="message_share_key_changed">„%1$s” zmienił swoją tożsamość. Edytuj go i zapisz, aby móc go użyć.</string>
+    <string name="message_share_failed">Nie udało się połączyć z „%1$s”.</string>
+    <string name="notification_channel_shares">Udziały sieciowe</string>
+    <plurals name="shares_connected">
+        <item quantity="one">Połączono %1$d udział sieciowy</item>
+        <item quantity="other">Połączono %1$d udziałów sieciowych</item>
+        <item quantity="few">Połączono %1$d udziały sieciowe</item>
+        <item quantity="many">Połączono %1$d udziałów sieciowych</item>
+    </plurals>
+</resources>
