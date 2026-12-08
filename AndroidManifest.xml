@@ -5,10 +5,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.lineageos.pcfiles">
 
-    <!-- Who may ask the app to move items to the Trash (the desktop's Trash icon): the platform's own apps. -->
+    <!-- Who may ask the app to move items to the Trash (the desktop's Trash icon): the platform's own apps and the
+         privileged ones. The launcher is privileged but not signed with the platform key, so a release build refused
+         its drops (#132). -->
     <permission
         android:name="org.lineageos.pcfiles.permission.TRASH_ITEMS"
-        android:protectionLevel="signature" />
+        android:protectionLevel="signature|privileged" />
 
     <!-- Browse and change every folder of the user's volumes with java.io. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
