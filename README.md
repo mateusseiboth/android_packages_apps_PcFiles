@@ -95,7 +95,10 @@ Tabs: Ctrl+T opens one, the plus button too.
   names a file of the user's volumes (the desktop's and the media store's URIs tell their path): those move or
   copy like the app's own.
 - **Opening**: double click or Enter opens with the default app ("Open with <app>" in the menu); "Open with other
-  app" lists every app for the type. Folders open in place. Share sends files to the share sheet. APKs go to the
+  app" lists every app for the type, and each Linux app of the containers that opens it ("GIMP (Linux, debian)",
+  from PcWayland's `LinuxAppsProvider`; `ACCESS_SHORTCUTS` reads it), which PcWayland's `OpenWithActivity` opens
+  with the file (a file of the storage is the same path in the container's home; others are copied in first).
+  Folders open in place. Share sends files to the share sheet. APKs go to the
   package installer. Files the app opens are listed in Recent with the files that changed lately (media store).
 - **Hidden files**: Ctrl+H (shared by every window). Back / forward / up: Alt+Left / Alt+Right / Alt+Up,
   Backspace goes back, Alt+Home goes Home. F5 or Ctrl+R reloads (folders also reload by themselves through

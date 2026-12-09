@@ -655,7 +655,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     fun openWith(entry: FileEntry, app: AppChoice) {
         dialog = null
         activityActions.trySend { activity ->
-            if (services.launcher.open(activity, entry, app.component)) services.settings.recordUse(entry.path)
+            if (services.launcher.open(activity, entry, app.component, app.linuxApp)) services.settings.recordUse(entry.path)
         }
     }
 

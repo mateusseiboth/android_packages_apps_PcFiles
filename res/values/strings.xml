@@ -179,6 +179,7 @@
     <!-- Open with -->
     <string name="dialog_open_with">Open “%1$s” with</string>
     <string name="dialog_open_with_none">No app can open this file.</string>
+    <string name="open_with_linux_app">%1$s (Linux, %2$s)</string>
 
     <!-- Conflicts -->
     <string name="conflict_replace_title">Replace “%1$s”?</string>

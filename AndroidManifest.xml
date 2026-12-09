@@ -29,8 +29,13 @@
     <!-- Opening an APK starts the package installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- "Open with" also lists each Linux app that opens a type (PcWayland's LinuxAppsProvider, readable by
+         the system's apps). -->
+    <uses-permission android:name="android.permission.ACCESS_SHORTCUTS" />
+
     <!-- "Open with" lists every app that opens a type; Share lists the share targets. -->
     <queries>
+        <package android:name="org.lineageos.pcwayland" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />

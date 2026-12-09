@@ -341,7 +341,7 @@ private fun OpenWithDialog(vm: FilesViewModel, dialog: FilesDialog.OpenWith) {
                 return@DialogFrame
             }
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(dialog.apps, key = { it.component.flattenToString() }) { app -> AppRow(app) { vm.openWith(dialog.entry, app) } }
+                items(dialog.apps, key = { it.key }) { app -> AppRow(app) { vm.openWith(dialog.entry, app) } }
             }
         },
         confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
@@ -351,7 +351,7 @@ private fun OpenWithDialog(vm: FilesViewModel, dialog: FilesDialog.OpenWith) {
 @Composable
 private fun AppRow(app: AppChoice, onClick: () -> Unit) {
     val density = LocalDensity.current
-    val icon = remember(app.component) { drawableToBitmap(app.icon, with(density) { 40.dp.roundToPx() }).asImageBitmap() }
+    val icon = remember(app.key) { drawableToBitmap(app.icon, with(density) { 40.dp.roundToPx() }).asImageBitmap() }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
