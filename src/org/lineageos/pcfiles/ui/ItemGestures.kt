@@ -20,6 +20,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.sign
 
 data class Mods(val ctrl: Boolean, val shift: Boolean)
@@ -40,18 +45,21 @@ class ItemGestureHandlers(
 /**
  * Desktop pointer handling for the list and the grid: one handler for the whole area, which finds the
  * item under the pointer with [hitTest]. Mouse drags never scroll the list (the wheel does); on items
- * they start a drag and drop, on empty space a selection rectangle. Touch keeps scrolling.
+ * they start a drag and drop, on empty space a selection rectangle. Touch keeps scrolling, and a long press
+ * opens the context menu, as the secondary click does (#283).
  */
 @Composable
 fun Modifier.itemGestures(hitTest: (Offset) -> Int?, handlers: ItemGestureHandlers): Modifier {
     val currentHitTest by rememberUpdatedState(hitTest)
     val currentHandlers by rememberUpdatedState(handlers)
     return pointerInput(Unit) {
-        val tracker = PressTracker(viewConfiguration, { currentHitTest(it) }, { currentHandlers })
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                tracker.handle(event)
+        coroutineScope {
+            val tracker = PressTracker(viewConfiguration, this, { currentHitTest(it) }, { currentHandlers })
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    tracker.handle(event)
+                }
             }
         }
     }
@@ -59,6 +67,7 @@ fun Modifier.itemGestures(hitTest: (Offset) -> Int?, handlers: ItemGestureHandle
 
 private class PressTracker(
     private val config: ViewConfiguration,
+    private val scope: CoroutineScope,
     private val hitTest: (Offset) -> Int?,
     private val handlers: () -> ItemGestureHandlers,
 ) {
@@ -70,6 +79,7 @@ private class PressTracker(
     private var pressMods = Mods(ctrl = false, shift = false)
     private var lastClickIndex: Int? = null
     private var lastClickTime = 0L
+    private var longPress: Job? = null
 
     private val byType: Map<PointerEventType, (PointerEvent) -> Unit> = mapOf(
         PointerEventType.Press to ::onPress,
@@ -102,7 +112,18 @@ private class PressTracker(
         pressPosition = change.position
         pressMods = Mods(event.keyboardModifiers.isCtrlPressed, event.keyboardModifiers.isShiftPressed)
         handlers().onPress(index, pressMods)
-        if (isMouse) change.consume()
+        if (isMouse) change.consume() else startLongPress()
+    }
+
+    /** A finger held still on the spot opens the menu; moving or lifting it first cancels this. */
+    private fun startLongPress() {
+        longPress?.cancel()
+        longPress = scope.launch {
+            delay(config.longPressTimeoutMillis)
+            if (!isTracking || isBanding) return@launch
+            isTracking = false
+            handlers().onSecondaryClick(pressIndex, pressPosition)
+        }
     }
 
     private fun onMove(event: PointerEvent) {
@@ -111,6 +132,7 @@ private class PressTracker(
         val isPastSlop = (change.position - pressPosition).getDistance() > config.touchSlop
         if (!isMouse && isPastSlop) {
             isTracking = false
+            longPress?.cancel()
             return
         }
         val index = pressIndex
@@ -125,6 +147,7 @@ private class PressTracker(
     }
 
     private fun onRelease(event: PointerEvent) {
+        longPress?.cancel()
         if (!isTracking) return
         isTracking = false
         if (isBanding) return handlers().onBandEnd()
