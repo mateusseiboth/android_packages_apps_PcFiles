@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -118,6 +119,8 @@ fun HeaderBar(vm: FilesViewModel, view: ViewSettings, focus: HeaderFocus) {
             vm.run(FilesCommand.FORWARD)
         }
         ToolButton(Icons.Filled.ArrowUpward, R.string.action_up, enabled = vm.canGoUp()) { vm.run(FilesCommand.UP) }
+        // The list view fills the window with rows, leaving no empty space to right click for Reload (#486).
+        ToolButton(Icons.Filled.Refresh, R.string.action_reload) { vm.run(FilesCommand.RELOAD) }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f).height(40.dp)) {
             CenterField(vm, pane, view, focus)

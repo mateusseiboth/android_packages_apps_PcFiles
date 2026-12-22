@@ -112,8 +112,8 @@ Tabs: Ctrl+T opens one, the plus button too.
   `ACTION_ATTACH_DATA`. APKs go to the
   package installer. Files the app opens are listed in Recent with the files that changed lately (media store).
 - **Hidden files**: Ctrl+H (shared by every window). Back / forward / up: Alt+Left / Alt+Right / Alt+Up,
-  Backspace goes back, Alt+Home goes Home. F5 or Ctrl+R reloads (folders also reload by themselves through
-  inotify). The main menu lists the keyboard shortcuts.
+  Backspace goes back, Alt+Home goes Home. F5, Ctrl+R or the header's Reload button (next to Up) reloads (folders
+  also reload by themselves through inotify). The main menu lists the keyboard shortcuts.
 - Texts in English (`res/values`) and Brazilian Portuguese (`res/values-pt`).
 
 ## Network shares
