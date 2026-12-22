@@ -668,6 +668,13 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setAsWallpaper(entry: FileEntry) {
+        val title = getApplication<Application>().getString(R.string.action_set_wallpaper)
+        activityActions.trySend { activity ->
+            if (!services.launcher.setAsWallpaper(activity, entry, title)) message(R.string.message_no_wallpaper_app)
+        }
+    }
+
     fun share(entries: List<FileEntry>) {
         val files = entries.filterNot { it.isDirectory }
         if (files.isEmpty()) return

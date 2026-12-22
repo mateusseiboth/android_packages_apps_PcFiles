@@ -72,6 +72,7 @@
     <string name="action_compress">压缩…</string>
     <string name="action_extract">解压到此处</string>
     <string name="action_share">分享</string>
+    <string name="action_set_wallpaper">设为壁纸</string>
     <string name="action_add_bookmark">添加到书签</string>
     <string name="action_remove_bookmark">从书签中移除</string>
     <string name="action_rename_bookmark">重命名书签…</string>
@@ -200,6 +201,7 @@
     <string name="message_nothing_to_undo">没有可撤销的操作。</string>
     <string name="message_undo_failed">无法撤销全部操作。</string>
     <string name="message_restore_to_open">请先还原该项目后再打开。</string>
+    <string name="message_no_wallpaper_app">没有可设置壁纸的应用。</string>
     <string name="volume_unnamed">%1$s 卷</string>
     <string name="message_ejected">现在可以安全拔出“%1$s”。</string>
     <string name="message_unmounted">已卸载“%1$s”。</string>

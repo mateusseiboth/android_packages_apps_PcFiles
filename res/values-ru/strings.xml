@@ -72,6 +72,7 @@
     <string name="action_compress">Сжать…</string>
     <string name="action_extract">Извлечь сюда</string>
     <string name="action_share">Поделиться</string>
+    <string name="action_set_wallpaper">Установить как обои</string>
     <string name="action_add_bookmark">Добавить в закладки</string>
     <string name="action_remove_bookmark">Удалить из закладок</string>
     <string name="action_rename_bookmark">Переименовать закладку…</string>
@@ -215,6 +216,7 @@
     <string name="message_nothing_to_undo">Нечего отменять.</string>
     <string name="message_undo_failed">Не удалось отменить всё.</string>
     <string name="message_restore_to_open">Восстановите объект, чтобы открыть его.</string>
+    <string name="message_no_wallpaper_app">Нет приложения для установки обоев.</string>
     <string name="volume_unnamed">Том %1$s</string>
     <string name="message_ejected">«%1$s» можно безопасно отключать.</string>
     <string name="message_unmounted">«%1$s» размонтирован.</string>

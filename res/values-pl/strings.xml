@@ -72,6 +72,7 @@
     <string name="action_compress">Kompresuj...</string>
     <string name="action_extract">Wypakuj tutaj</string>
     <string name="action_share">Udostępnij</string>
+    <string name="action_set_wallpaper">Ustaw jako tapetę</string>
     <string name="action_add_bookmark">Dodaj do zakładek</string>
     <string name="action_remove_bookmark">Usuń z zakładek</string>
     <string name="action_rename_bookmark">Zmień nazwę zakładki</string>
@@ -214,6 +215,7 @@
     <string name="message_nothing_to_undo">Nic do cofnięcia.</string>
     <string name="message_undo_failed">Nie udało się cofnąć wszystkiego.</string>
     <string name="message_restore_to_open">Przywróć element aby go otworzyć.</string>
+    <string name="message_no_wallpaper_app">Żadna aplikacja nie może ustawić tapety.</string>
     <string name="volume_unnamed">Wolumin %1$s</string>
     <string name="message_ejected">„%1$s” może zostać odłączony.</string>
     <string name="message_unmounted">„%1$s” został odmontowany.</string>

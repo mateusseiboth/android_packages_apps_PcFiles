@@ -104,6 +104,9 @@ object FileTypes {
 
     private val EXTRACTABLE = setOf("zip")
 
+    /** Images Android cannot decode into a bitmap, so the wallpaper cropper cannot take them. */
+    private val NOT_DECODABLE_IMAGES = setOf("image/svg+xml", "image/tiff")
+
     fun extensionOf(name: String): String = Paths.splitExtension(name).second.lowercase(Locale.ROOT)
 
     /** The last part decides the type: "backup.tar.gz" is gzip. */
@@ -121,4 +124,7 @@ object FileTypes {
         KIND_BY_MIME[mime] ?: KIND_BY_MIME_PREFIX.firstOrNull { mime.startsWith(it.first) }?.second ?: FileKind.OTHER
 
     fun isExtractable(name: String): Boolean = lastExtensionOf(name) in EXTRACTABLE
+
+    /** An image the system's wallpaper flow can show: a picture Android decodes (not SVG or TIFF). */
+    fun isWallpaperImage(name: String): Boolean = mimeFor(name).let { kindForMime(it) == FileKind.IMAGE && it !in NOT_DECODABLE_IMAGES }
 }

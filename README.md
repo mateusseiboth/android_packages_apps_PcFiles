@@ -106,7 +106,10 @@ Tabs: Ctrl+T opens one, the plus button too.
   app" lists every app for the type, and each Linux app of the containers that opens it ("GIMP (Linux, debian)",
   from PcWayland's `LinuxAppsProvider`; `ACCESS_SHORTCUTS` reads it), which PcWayland's `OpenWithActivity` opens
   with the file (a file of the storage is the same path in the container's home; others are copied in first).
-  Folders open in place. Share sends files to the share sheet. APKs go to the
+  Folders open in place. Share sends files to the share sheet. Set as wallpaper (an image Android decodes: not SVG
+  or TIFF) opens the system's wallpaper preview (`WallpaperManager.getCropAndSetWallpaperIntent`, Wallpaper & style),
+  where the image is set on the home screen, the lock screen or both; without that preview, the apps that take
+  `ACTION_ATTACH_DATA`. APKs go to the
   package installer. Files the app opens are listed in Recent with the files that changed lately (media store).
 - **Hidden files**: Ctrl+H (shared by every window). Back / forward / up: Alt+Left / Alt+Right / Alt+Up,
   Backspace goes back, Alt+Home goes Home. F5 or Ctrl+R reloads (folders also reload by themselves through
