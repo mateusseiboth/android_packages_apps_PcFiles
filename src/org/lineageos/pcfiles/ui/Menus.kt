@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -164,6 +165,9 @@ private fun itemEntries(vm: FilesViewModel, entries: List<FileEntry>): List<Menu
         MenuEntry(context.getString(R.string.action_extract), Icons.Filled.Unarchive) { vm.extract(files) }
             .takeIf { files.isNotEmpty() && files.all { FileTypes.isExtractable(it.name) } },
         MenuEntry(context.getString(R.string.action_share), Icons.Filled.Share) { vm.share(files) }.takeIf { folders.isEmpty() },
+        singleFile?.takeIf { FileTypes.isWallpaperImage(it.name) }?.let { file ->
+            MenuEntry(context.getString(R.string.action_set_wallpaper), Icons.Filled.Wallpaper) { vm.setAsWallpaper(file) }
+        },
         singleFolder?.let { folder ->
             MenuEntry(
                 context.getString(if (isBookmarked) R.string.action_remove_bookmark else R.string.action_add_bookmark),

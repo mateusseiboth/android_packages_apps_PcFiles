@@ -72,6 +72,7 @@
     <string name="action_compress">Compress…</string>
     <string name="action_extract">Extract here</string>
     <string name="action_share">Share</string>
+    <string name="action_set_wallpaper">Set as wallpaper</string>
     <string name="action_add_bookmark">Add to bookmarks</string>
     <string name="action_remove_bookmark">Remove from bookmarks</string>
     <string name="action_rename_bookmark">Rename bookmark…</string>
@@ -205,6 +206,7 @@
     <string name="message_nothing_to_undo">Nothing to undo.</string>
     <string name="message_undo_failed">Could not undo everything.</string>
     <string name="message_restore_to_open">Restore the item to open it.</string>
+    <string name="message_no_wallpaper_app">No app can set the wallpaper.</string>
     <string name="volume_unnamed">%1$s volume</string>
     <string name="message_ejected">“%1$s” can be unplugged.</string>
     <string name="message_unmounted">“%1$s” is unmounted.</string>

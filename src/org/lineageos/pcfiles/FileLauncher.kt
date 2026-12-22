@@ -1,6 +1,7 @@
 package org.lineageos.pcfiles
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
@@ -87,6 +88,34 @@ class FileLauncher(private val context: Context) {
         false
     }
 
+    /**
+     * The system's wallpaper flow for the image [entry]: the preview of Wallpaper & style, where the person picks
+     * the home screen, the lock screen or both; without it, the apps that take ACTION_ATTACH_DATA ([title] heads
+     * that list). False when none opened.
+     */
+    fun setAsWallpaper(activity: Activity, entry: FileEntry, title: String): Boolean = try {
+        activity.startActivity(wallpaperIntent(entry, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    // WallpaperManager names the cropper of the launcher or of config_wallpaperCropperPackage, and throws when
+    // there is none.
+    private fun wallpaperIntent(entry: FileEntry, title: String): Intent {
+        val uri = FileShareProvider.uriFor(entry.path)
+        return runCatching { WallpaperManager.getInstance(context).getCropAndSetWallpaperIntent(uri) }.getOrNull()
+            ?: Intent.createChooser(
+                Intent(Intent.ACTION_ATTACH_DATA)
+                    .setDataAndType(uri, entry.mime)
+                    .putExtra(EXTRA_MIME_TYPE, entry.mime)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                title,
+            )
+    }
+
     fun share(activity: Activity, entries: List<FileEntry>, title: String) {
         val uris = entries.map { FileShareProvider.uriFor(it.path) }
         val type = entries.map { it.mime }.distinct().singleOrNull() ?: "*/*"
@@ -104,6 +133,9 @@ class FileLauncher(private val context: Context) {
     private companion object {
         const val TAG = "PcFiles"
         const val ANDROID_PACKAGE = "android"
+
+        /** The type of an ACTION_ATTACH_DATA image, which galleries read besides the intent's own. */
+        const val EXTRA_MIME_TYPE = "mimeType"
 
         // PcWayland, the Linux apps (packages/apps/PcWayland: LinuxAppsProvider, OpenWithActivity).
         const val LINUX_PACKAGE = "org.lineageos.pcwayland"

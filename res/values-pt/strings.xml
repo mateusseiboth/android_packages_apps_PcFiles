@@ -72,6 +72,7 @@
     <string name="action_compress">Comprimir…</string>
     <string name="action_extract">Extrair aqui</string>
     <string name="action_share">Compartilhar</string>
+    <string name="action_set_wallpaper">Definir como plano de fundo</string>
     <string name="action_add_bookmark">Adicionar aos favoritos</string>
     <string name="action_remove_bookmark">Remover dos favoritos</string>
     <string name="action_rename_bookmark">Renomear favorito…</string>
@@ -205,6 +206,7 @@
     <string name="message_nothing_to_undo">Nada para desfazer.</string>
     <string name="message_undo_failed">Não foi possível desfazer tudo.</string>
     <string name="message_restore_to_open">Restaure o item para abri-lo.</string>
+    <string name="message_no_wallpaper_app">Nenhum app pode definir o plano de fundo.</string>
     <string name="volume_unnamed">Volume de %1$s</string>
     <string name="message_ejected">“%1$s” pode ser removido.</string>
     <string name="message_unmounted">“%1$s” foi desmontado.</string>
