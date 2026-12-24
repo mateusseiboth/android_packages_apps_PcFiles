@@ -99,6 +99,7 @@ private val SHARE_FAILURES: Map<ShareFailure, Int> = mapOf(
     ShareFailure.BUSY to R.string.message_share_busy,
     ShareFailure.HOST_KEY_CHANGED to R.string.message_share_key_changed,
     ShareFailure.FAILED to R.string.message_share_failed,
+    ShareFailure.LOCAL_NETWORK to R.string.message_share_local_network,
 )
 
 /** One window: its tabs, what each tab shows, dialogs and menus. Shared state lives in [FilesServices]. */

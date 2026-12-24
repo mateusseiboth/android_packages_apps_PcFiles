@@ -1,6 +1,8 @@
 package org.lineageos.pcfiles.shares
 
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -11,6 +13,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.lineageos.pcfiles.core.FuseServer
+import org.lineageos.pcfiles.core.LocalNetwork
 import org.lineageos.pcfiles.core.PercentCoding
 import org.lineageos.pcfiles.core.ShareConnection
 import org.lineageos.pcfiles.core.ShareDaemon
@@ -48,7 +51,9 @@ class ShareManager(private val app: Application, private val onChanged: () -> Un
         if (connection.id in mounted.value) return ShareResult.Mounted
         return track(connection.id) {
             try {
-                val address = InetAddress.getByName(connection.host.trim()).hostAddress.orEmpty().substringBefore('%')
+                val server = InetAddress.getByName(connection.host.trim())
+                if (isBlockedByLocalNetwork(connection, server)) return@track ShareResult.Failed(ShareFailure.LOCAL_NETWORK)
+                val address = server.hostAddress.orEmpty().substringBefore('%')
                 mounters.getValue(connection.protocol.isKernelMount)(connection, address, repository.password(connection.id))
             } catch (error: ShareException) {
                 ShareResult.Failed(error.failure)
@@ -82,6 +87,15 @@ class ShareManager(private val app: Application, private val onChanged: () -> Un
         refresh()
         repository.connections.value.filter { it.autoConnect && it.id !in mounted.value }.forEach { connect(it) }
     }
+
+    /**
+     * SFTP, FTP and WebDAV connect from this app, so a server on the local network needs ACCESS_LOCAL_NETWORK
+     * (held by default, the person may revoke it). Without it Android drops the packets and the connection would
+     * only time out. SMB and NFS are mounted by pc-sharesd, which is not affected.
+     */
+    private fun isBlockedByLocalNetwork(connection: ShareConnection, server: InetAddress): Boolean =
+        !connection.protocol.isKernelMount && LocalNetwork.isLocal(server) &&
+            app.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
 
     private fun mountByKernel(connection: ShareConnection, address: String, password: String): ShareResult {
         val answer = DaemonLink.ask(ShareDaemon.buildMount(connection, address, password)) ?: return ShareResult.Failed(ShareFailure.FAILED)

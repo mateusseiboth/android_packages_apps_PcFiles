@@ -321,6 +321,7 @@
     <string name="message_share_busy">“%1$s” is in use. Close what is using it and try again.</string>
     <string name="message_share_key_changed">“%1$s” has a different identity than before. Edit the connection and save it to trust it again.</string>
     <string name="message_share_failed">Could not connect to “%1$s”.</string>
+    <string name="message_share_local_network">Files is not allowed to reach “%1$s” on the local network. Turn on Nearby devices for Files in Settings, then try again.</string>
     <string name="notification_channel_shares">Network shares</string>
     <plurals name="shares_connected">
         <item quantity="one">%1$d share connected</item>

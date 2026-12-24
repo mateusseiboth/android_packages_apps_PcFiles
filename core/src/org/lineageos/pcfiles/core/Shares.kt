@@ -1,5 +1,8 @@
 package org.lineageos.pcfiles.core
 
+import java.net.Inet6Address
+import java.net.InetAddress
+
 /**
  * The kinds of network share. SMB and NFS are mounted by the kernel (pc-sharesd); the others are served by this
  * app through FUSE (see [FuseServer]), which pc-sharesd mounts. [defaultPort] is used while the port is 0.
@@ -158,8 +161,29 @@ object ShareRules {
     }
 }
 
-/** Why a mount did not happen; the screen has one text for each. */
-enum class ShareFailure { DENIED, UNREACHABLE, NOT_FOUND, UNSUPPORTED, BUSY, HOST_KEY_CHANGED, FAILED }
+/**
+ * Why a mount did not happen; the screen has one text for each. [LOCAL_NETWORK]: the server is on the local network
+ * and the app lacks ACCESS_LOCAL_NETWORK, so Android 17 drops its packets (the connection would only time out).
+ */
+enum class ShareFailure { DENIED, UNREACHABLE, NOT_FOUND, UNSUPPORTED, BUSY, HOST_KEY_CHANGED, FAILED, LOCAL_NETWORK }
+
+/**
+ * The addresses Android 17 counts as the local network (ACCESS_LOCAL_NETWORK): private IPv4 ranges, link local,
+ * IPv6 unique local (fc00::/7) and multicast. Loopback is not one of them.
+ */
+object LocalNetwork {
+    private const val ULA_MASK = 0xFE
+    private const val ULA_PREFIX = 0xFC
+
+    private val RULES: List<(InetAddress) -> Boolean> = listOf(
+        InetAddress::isSiteLocalAddress,
+        InetAddress::isLinkLocalAddress,
+        InetAddress::isMulticastAddress,
+        { address -> address is Inet6Address && (address.address[0].toInt() and ULA_MASK) == ULA_PREFIX },
+    )
+
+    fun isLocal(address: InetAddress): Boolean = RULES.any { it(address) }
+}
 
 sealed interface ShareResult {
     data object Mounted : ShareResult

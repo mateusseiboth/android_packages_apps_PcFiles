@@ -263,7 +263,10 @@ dragged, only under the user's volumes, through URI grants.
   provider's roots; `<queries>` names its authority so the provider is visible to the app.
 - `etc/privapp-permissions-pcfiles.xml`: `MOUNT_UNMOUNT_FILESYSTEMS` (eject; Disks' unmount receiver also
   requires it).
-- `etc/default-permissions-pcfiles.xml`: `POST_NOTIFICATIONS` (progress of long operations).
+- `etc/default-permissions-pcfiles.xml`: `POST_NOTIFICATIONS` (progress of long operations) and
+  `ACCESS_LOCAL_NETWORK` (Android 17 drops the app's packets to LAN addresses without it: SFTP, FTP and WebDAV
+  servers and the search for servers). Both can be revoked; a share on the local network then fails at once with a
+  message that names the permission instead of timing out (#538).
 
 ## Code
 
