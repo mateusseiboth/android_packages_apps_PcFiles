@@ -355,6 +355,7 @@
     <string name="message_share_busy">«%1$s» используется. Закройте то, что его использует, и повторите попытку.</string>
     <string name="message_share_key_changed">Идентификатор «%1$s» изменился. Чтобы снова доверять ему, измените подключение и сохраните его.</string>
     <string name="message_share_failed">Не удалось подключиться к «%1$s».</string>
+    <string name="message_share_local_network">У приложения «Файлы» нет доступа к «%1$s» в локальной сети. Включите разрешение «Устройства поблизости» для приложения «Файлы» в настройках и повторите попытку.</string>
     <string name="notification_channel_shares">Сетевые папки</string>
     <plurals name="shares_connected">
         <item quantity="one">Сетевых папок подключено: %1$d</item>

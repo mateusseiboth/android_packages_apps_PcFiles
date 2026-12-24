@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Runtime permissions PcFiles holds by default: the notification that shows file operations running. -->
+<!-- Runtime permissions PcFiles holds by default: the notification that shows file operations running, and the
+     local network for the shares this app opens itself (SFTP, FTP, WebDAV) and the search for servers (#538). -->
 <exceptions>
     <exception package="org.lineageos.pcfiles">
         <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
+        <permission name="android.permission.ACCESS_LOCAL_NETWORK" fixed="false" />
     </exception>
 </exceptions>
