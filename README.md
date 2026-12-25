@@ -114,6 +114,10 @@ Tabs: Ctrl+T opens one, the plus button too.
 - **Hidden files**: Ctrl+H (shared by every window). Back / forward / up: Alt+Left / Alt+Right / Alt+Up,
   Backspace goes back, Alt+Home goes Home. F5, Ctrl+R or the header's Reload button (next to Up) reloads (folders
   also reload by themselves through inotify). The main menu lists the keyboard shortcuts.
+- **TalkBack**: each file or folder is one item that reads its name and columns and says when it is selected.
+  Activating it (double tap, or Enter on the TalkBack focus) opens it like Enter, and the actions menu has Select or
+  Unselect (#583). Clicks are handled once for the whole list, so these actions are set on each item by
+  `itemSemantics` in `ItemViews.kt`.
 - Texts in English (`res/values`) and Brazilian Portuguese (`res/values-pt`).
 
 ## Network shares

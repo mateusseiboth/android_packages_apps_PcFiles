@@ -84,6 +84,8 @@
     <string name="action_empty_trash_short">Esvaziar lixeira</string>
     <string name="action_properties">Propriedades</string>
     <string name="action_select_all">Selecionar tudo</string>
+    <string name="action_select">Selecionar</string>
+    <string name="action_unselect">Desmarcar</string>
     <string name="action_show_hidden">Mostrar arquivos ocultos</string>
     <string name="action_reload">Recarregar</string>
     <string name="action_sort_reversed">Ordem inversa</string>

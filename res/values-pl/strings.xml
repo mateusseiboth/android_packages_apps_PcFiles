@@ -84,6 +84,8 @@
     <string name="action_empty_trash_short">Opróżnij kosz</string>
     <string name="action_properties">Preferencje</string>
     <string name="action_select_all">Zaznacz wszystko</string>
+    <string name="action_select">Zaznacz</string>
+    <string name="action_unselect">Odznacz</string>
     <string name="action_show_hidden">Pokaż ukryte pliki</string>
     <string name="action_reload">Odśwież</string>
     <string name="action_sort_reversed">Odwróć kolejność</string>

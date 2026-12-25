@@ -79,6 +79,9 @@ class ItemLook(
     val iconSize: Int,
     val showPreviews: Boolean,
     val onDropInto: (FileEntry, List<Uri>) -> Unit,
+    /** Accessibility actions of one item (TalkBack): open it, and add it to or remove it from the selection. */
+    val onOpen: (FileEntry) -> Unit,
+    val onToggleSelected: (FileEntry) -> Unit,
 )
 
 @Composable
@@ -173,6 +176,8 @@ fun FolderContent(vm: FilesViewModel, pane: PaneState, view: ViewSettings, focus
         iconSize = view.zoom.iconSize,
         showPreviews = true,
         onDropInto = { entry, uris -> vm.drop(uris, entry.path) },
+        onOpen = { entry -> vm.openEntries(listOf(entry)) },
+        onToggleSelected = { entry -> vm.click(entry.path, ctrl = true, shift = false) },
     )
     val folder = pane.location?.folderPath
     Box(
