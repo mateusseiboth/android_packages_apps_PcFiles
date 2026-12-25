@@ -16,12 +16,15 @@ import org.lineageos.pcfiles.cloud.OfflineManager
 import org.lineageos.pcfiles.shares.ShareManager
 
 class FilesApplication : Application() {
-    lateinit var services: FilesServices
-        private set
+    /**
+     * Lazy, not set in onCreate: Android publishes the content providers before Application.onCreate runs, so the
+     * system's file picker can call CloudDocumentsProvider.queryRoots on a binder thread first (#559 log).
+     */
+    val services: FilesServices by lazy { FilesServices(this) }
 
     override fun onCreate() {
         super.onCreate()
-        services = FilesServices(this)
+        services
     }
 }
 

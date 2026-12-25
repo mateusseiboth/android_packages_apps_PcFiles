@@ -1,5 +1,6 @@
 package org.lineageos.pcfiles.shares
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -28,7 +29,13 @@ class ShareService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createChannel()
-        startForeground(NOTIFICATION_ID, build(services.shares.served.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+            startForeground(NOTIFICATION_ID, build(services.shares.served.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } catch (error: ForegroundServiceStartNotAllowedException) {
+            Log.w(TAG, "Cannot keep the shares connected in the background", error)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!isWatching) watch()
         return START_NOT_STICKY
     }
@@ -74,12 +81,13 @@ class ShareService : Service() {
     companion object {
         private const val CHANNEL = "shares"
         private const val NOTIFICATION_ID = 2
+        private const val TAG = "PcFiles"
 
         fun start(context: Context) {
             try {
                 context.startForegroundService(Intent(context, ShareService::class.java))
             } catch (error: IllegalStateException) {
-                Log.w("PcFiles", "Cannot keep the shares connected in the background", error)
+                Log.w(TAG, "Cannot keep the shares connected in the background", error)
             }
         }
     }

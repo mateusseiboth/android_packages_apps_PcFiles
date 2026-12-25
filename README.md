@@ -158,10 +158,12 @@ media scanner out of the shares.
   the folder and passes the descriptor to the app, and `FuseServer` (`core/`, plain Kotlin) answers the kernel with
   calls on a `ShareStore` (`SftpStore`, `FtpStore`, `WebDavStore`). Files are read in 1 MiB pieces; a file opened for
   writing is kept in a temporary file in the app's cache and sent when it is closed. A foreground service
-  (`ShareService`) keeps the process alive while any is mounted; if the app dies the mount is dead until Files starts
-  again and unmounts it.
+  (`ShareService`, type `specialUse`) keeps the process alive while any is mounted; if the app dies the mount is dead
+  until Files starts again and unmounts it.
 - **Reconnecting**: connections marked "Connect when I sign in" are mounted by `ShareBootReceiver`
-  (`BOOT_COMPLETED` of the user, after the storage is unlocked).
+  (`BOOT_COMPLETED` of the user, after the storage is unlocked). This is why `ShareService` is `specialUse`:
+  Android 15+ refuses a `dataSync` foreground service started from `BOOT_COMPLETED`, and `dataSync` is limited to
+  6 hours a day, too short for a mount (#559).
 - **Kernel**: SMB and NFS need `CONFIG_CIFS=y` and `CONFIG_NFS_FS=y` (`device/pc/pc_x86_64/kernel/config.d/netshares.config`).
 
 ## Cloud storage

@@ -21,6 +21,7 @@
     <!-- Long copies keep running with a notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Network shares: servers on the network, the search for them, and reconnecting at login. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -154,11 +155,17 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- Serves the SFTP, FTP and WebDAV shares to the kernel while they are mounted. -->
+        <!-- Serves the SFTP, FTP and WebDAV shares to the kernel while they are mounted. specialUse, not dataSync:
+             it starts from BOOT_COMPLETED ("Connect when I sign in"), where Android 15+ refuses dataSync, and a
+             mount lives for hours, past the 6 h daily limit of dataSync (#559). -->
         <service
             android:name=".shares.ShareService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Serves mounted network shares (SFTP, FTP, WebDAV) to the kernel through FUSE" />
+        </service>
 
         <!-- At login: the shares marked to connect by themselves. -->
         <receiver
