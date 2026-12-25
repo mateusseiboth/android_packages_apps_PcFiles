@@ -84,6 +84,8 @@
     <string name="action_empty_trash_short">Empty Trash</string>
     <string name="action_properties">Properties</string>
     <string name="action_select_all">Select all</string>
+    <string name="action_select">Select</string>
+    <string name="action_unselect">Unselect</string>
     <string name="action_show_hidden">Show hidden files</string>
     <string name="action_reload">Reload</string>
     <string name="action_sort_reversed">Reverse order</string>

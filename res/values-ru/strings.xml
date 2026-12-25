@@ -84,6 +84,8 @@
     <string name="action_empty_trash_short">Очистить Корзину</string>
     <string name="action_properties">Свойства</string>
     <string name="action_select_all">Выбрать всё</string>
+    <string name="action_select">Выбрать</string>
+    <string name="action_unselect">Снять выбор</string>
     <string name="action_show_hidden">Показывать скрытые файлы</string>
     <string name="action_reload">Обновить</string>
     <string name="action_sort_reversed">Обратный порядок</string>

@@ -84,6 +84,8 @@
     <string name="action_empty_trash_short">清空回收站</string>
     <string name="action_properties">属性</string>
     <string name="action_select_all">全选</string>
+    <string name="action_select">选择</string>
+    <string name="action_unselect">取消选择</string>
     <string name="action_show_hidden">显示隐藏文件</string>
     <string name="action_reload">刷新</string>
     <string name="action_sort_reversed">倒序排列</string>

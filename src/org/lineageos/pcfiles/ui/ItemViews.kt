@@ -65,6 +65,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import org.lineageos.pcfiles.FilesViewModel
 import org.lineageos.pcfiles.PaneState
+import org.lineageos.pcfiles.R
 import org.lineageos.pcfiles.core.Box as ItemBox
 import org.lineageos.pcfiles.core.Columns
 import org.lineageos.pcfiles.core.FileEntry
@@ -129,6 +135,32 @@ private fun Modifier.itemChrome(entry: FileEntry, look: ItemLook, state: ItemPoi
         .hoverable(state.interaction)
         .fileDropTarget(enabled = entry.isDirectory, onHover = { state.isDropHover = it }) { uris: List<Uri> -> look.onDropInto(entry, uris) }
         .alpha(if (look.isCut(entry.path)) CUT_ALPHA else 1f)
+        .itemSemantics(entry, look, selected)
+}
+
+/**
+ * What TalkBack reads and does on one item. Clicks and double clicks are handled once for the whole area
+ * ([itemGestures]), so without this an item is one text with no action: TalkBack calls it not clickable and a
+ * double tap does nothing (#583). Now the item is one node (name and columns), says whether it is selected,
+ * opens on activation like Enter, and offers Select or Unselect in the actions menu.
+ */
+@Composable
+private fun Modifier.itemSemantics(entry: FileEntry, look: ItemLook, selected: Boolean): Modifier {
+    val openLabel = stringResource(R.string.action_open)
+    val toggleLabel = stringResource(if (selected) R.string.action_unselect else R.string.action_select)
+    return semantics(mergeDescendants = true) {
+        this.selected = selected
+        onClick(label = openLabel) {
+            look.onOpen(entry)
+            true
+        }
+        customActions = listOf(
+            CustomAccessibilityAction(toggleLabel) {
+                look.onToggleSelected(entry)
+                true
+            },
+        )
+    }
 }
 
 // List view.
