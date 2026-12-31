@@ -1,2 +1,4 @@
 /(system_ext|system/system_ext)/bin/pc-sharesd    u:object_r:pc_sharesd_exec:s0
 /dev/socket/pc_sharesd                            u:object_r:pc_sharesd_socket:s0
+/data/misc/pc_smb(/.*)?                           u:object_r:pc_smb_data_file:s0
+/mnt/pc_smb(/.*)?                                 u:object_r:pc_smb_run_file:s0

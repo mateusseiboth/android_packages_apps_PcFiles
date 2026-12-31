@@ -4,9 +4,17 @@
 on property:sys.boot_completed=1
     start pc_sharesd
 
+# The file server's configuration and ksmbd-tools' run folder, labeled (sepolicy/private/file_contexts) before the
+# daemon uses them.
+on post-fs-data
+    mkdir /data/misc/pc_smb 0700 root root
+    mkdir /mnt/pc_smb 0700 root root
+
 service pc_sharesd /system_ext/bin/pc-sharesd
     user root
-    group root system
+    # media_rw: /data/media/<user> and its mnt folder (0770 media_rw) without dac_override, which SELinux leaves to a
+    # few platform daemons.
+    group root system media_rw
     # Files of any user connects (its uid is not system's in HSUM); pc-sharesd checks the uid.
     socket pc_sharesd stream 0666 root system
     disabled

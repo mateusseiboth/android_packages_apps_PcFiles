@@ -1,18 +1,65 @@
-# pc-sharesd: mounts the network shares of Files (cifs, nfs, and fuse for the ones Files serves) under the
-# user's storage, /data/media/<user>/mnt. The domain is permissive (the whole device is permissive for now), so it
-# needs no allow rules yet.
+# pc-sharesd: mounts the network shares of Files (cifs, nfs, and fuse for the ones Files serves) under the person's
+# storage, /data/media/<user>/mnt/<name>, and runs the SMB file server (the kernel's ksmbd with ksmbd-tools' user space)
+# for Files > Sharing. Enforcing.
 type pc_sharesd, domain, coredomain;
 type pc_sharesd_exec, system_file_type, exec_type, file_type;
 type pc_sharesd_socket, file_type, coredomain_socket, mlstrustedobject;
+# The file server's configuration and password database (/data/misc/pc_smb) and ksmbd-tools' run folder (/mnt/pc_smb).
+type pc_smb_data_file, file_type, data_file_type, core_data_file_type;
+type pc_smb_run_file, file_type;
 init_daemon_domain(pc_sharesd)
-permissive pc_sharesd;
 
-# TODO enforcing. cap_sys_admin and mount of cifs, nfs and fuse on media_rw_data_file (the context= mount option
-# labels the files as the storage service expects), cap_chown, create and chown of /data/media/<user>/mnt, reading
-# /data/system/packages.list (packages_list_file), reading /proc/self/mountinfo, open of /dev/fuse and
-# passing that descriptor to Files (fd use, unix_stream_socket). Files (a platform_app) then needs to connect to
-# the socket and set ctl.start$pc_sharesd, which platform_app.te in this folder allows.
-# The file server (Files > Sharing) adds: create and rw of /data/misc/pc_smb (a type of its own) and /mnt/pc_smb,
-# execute of /vendor/bin/ksmbd.tools (vendor_file from a coredomain: needs a Treble exception or the binary moved to
-# system_ext), ksmbd.mountd's generic netlink socket and its write of /sys/class/ksmbd-control/kill_server, and for
-# the kernel threads of ksmbd (domain kernel) read and write of media_rw_data_file under /data/media.
+# Its socket (made by init): Files of any user connects; the daemon checks the uid (SO_PEERCRED) against
+# /data/system/packages.list and forks a child per client.
+allow pc_sharesd pc_sharesd_socket:sock_file rw_file_perms;
+allow pc_sharesd self:unix_stream_socket { create_stream_socket_perms accept listen };
+allow pc_sharesd packages_list_file:file r_file_perms;
+allow pc_sharesd proc_mounts:file r_file_perms;
+
+# The share's folder in the person's storage: /data/media/<user>/mnt (0770 media_rw, made and given to media_rw), the
+# mount point in it, and .nomedia. The service runs in group media_rw (pc-sharesd.rc), which opens /data/media without
+# dac_override.
+allow pc_sharesd { media_rw_data_file media_userdir_file }:dir { create_dir_perms mounton };
+allow pc_sharesd media_rw_data_file:file create_file_perms;
+allow pc_sharesd self:capability { chown fowner sys_admin };
+
+# The mounts: cifs and nfs (no label of their own, unlabeled until the context= option) and fuse, each with
+# context=media_rw_data_file so MediaProvider and the storage view see the person's files. None of these is a
+# file system AOSP keeps to init and vold (media_rw_data_file is not an fs_type, fuse is a fusefs_type).
+allow pc_sharesd unlabeled:filesystem relabelfrom;
+allow pc_sharesd fuse:filesystem relabelfrom;
+allow pc_sharesd media_rw_data_file:filesystem { relabelto mount unmount };
+allow media_rw_data_file media_rw_data_file:filesystem associate;
+# The FUSE device for the shares Files serves (SFTP, FTP, WebDAV): opened here and passed to Files.
+allow pc_sharesd fuse_device:chr_file rw_file_perms;
+# cifs and nfs open their connections in the kernel (kernel sockets); the names in the options are addresses, so no
+# DNS upcall runs.
+
+# The file server: ksmbd-tools (ksmbd.mountd, ksmbd.control) is built by aospext into /vendor/bin with its GLib, and
+# runs here, in the daemon's own domain: it reads and writes the daemon's configuration, which a vendor domain may not
+# (core data). Running a vendor program from a core domain is a Treble exception, AOSP's documented one
+# (system_executes_vendor_violators), limited to that binary and its libraries.
+typeattribute pc_sharesd system_executes_vendor_violators;
+allow pc_sharesd vendor_file:dir r_dir_perms;
+allow pc_sharesd vendor_file:file { rx_file_perms execute_no_trans };
+allow pc_sharesd pc_smb_data_file:dir create_dir_perms;
+allow pc_sharesd pc_smb_data_file:file create_file_perms;
+allow pc_sharesd pc_smb_run_file:dir create_dir_perms;
+allow pc_sharesd pc_smb_run_file:{ file fifo_file } create_file_perms;
+# ksmbd.mountd talks to the kernel's ksmbd over generic netlink; the kernel lets only CAP_NET_ADMIN start it
+# (CONFIG_SMB_SERVER_CHECK_CAP_NET_ADMIN). ksmbd.control stops it (/sys/class/ksmbd-control/kill_server).
+allow pc_sharesd self:netlink_generic_socket create_socket_perms_no_ioctl;
+allow pc_sharesd self:capability net_admin;
+allow pc_sharesd sysfs:file w_file_perms;
+# The lock's owner: its /proc/<pid>/cmdline is read to tell ksmbd.mountd apart from a reused pid.
+allow pc_sharesd self:dir r_dir_perms;
+allow pc_sharesd self:file r_file_perms;
+# The kernel's ksmbd threads (domain kernel) read and write the shared folders of /data/media for the SMB clients.
+allow kernel { media_rw_data_file media_userdir_file }:dir create_dir_perms;
+allow kernel media_rw_data_file:file create_file_perms;
+
+# Files runs as a platform_app: it starts pc-sharesd and talks to its socket.
+system_internal_prop(ctl_pc_sharesd_prop)
+set_prop(platform_app, ctl_pc_sharesd_prop)
+unix_socket_connect(platform_app, pc_sharesd, pc_sharesd)
+allow pc_sharesd platform_app:fd use;
