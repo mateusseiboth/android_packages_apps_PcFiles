@@ -1,4 +1,0 @@
-# Files runs as a platform_app: it starts pc-sharesd and talks to its socket.
-system_internal_prop(ctl_pc_sharesd_prop)
-set_prop(platform_app, ctl_pc_sharesd_prop)
-unix_socket_connect(platform_app, pc_sharesd, pc_sharesd)
