@@ -22,12 +22,19 @@ data class ProviderRoot(
 }
 
 object ProviderRoots {
-    /** The system's storage, media, downloads and MTP providers: Files shows those folders and devices itself. */
+    /**
+     * The system's storage, media, downloads and MTP providers: Files shows those folders and devices itself. Also
+     * left out: the bug reports and system traces of the developer tools, and DocumentsUI's archive browser (zip
+     * files open in Files).
+     */
     private val NATIVE_AUTHORITIES = setOf(
         "com.android.externalstorage.documents",
         "com.android.providers.media.documents",
         "com.android.providers.downloads.documents",
         "com.android.mtp.documents",
+        "com.android.shell.documents",
+        "com.android.traceur.documents",
+        "com.android.documentsui.archives",
     )
 
     fun isNative(authority: String, packageName: String, ownPackage: String): Boolean =

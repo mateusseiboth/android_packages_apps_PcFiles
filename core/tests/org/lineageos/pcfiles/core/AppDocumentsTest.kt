@@ -28,6 +28,12 @@ class ProviderRootsTest {
         ).forEach { assertTrue(it, ProviderRoots.isNative(it, "android", "org.lineageos.pcfiles")) }
         assertTrue(ProviderRoots.isNative("org.lineageos.pcfiles.cloud", "org.lineageos.pcfiles", "org.lineageos.pcfiles"))
         assertFalse(ProviderRoots.isNative(DRIVE, "com.google.android.apps.docs", "org.lineageos.pcfiles"))
+    }
+
+    @Test
+    fun theSystemsDebuggingAndArchiveProvidersStayOut() {
+        listOf("com.android.shell.documents", "com.android.traceur.documents", "com.android.documentsui.archives")
+            .forEach { assertTrue(it, ProviderRoots.isNative(it, "android", "org.lineageos.pcfiles")) }
         assertFalse(ProviderRoots.isNative("com.termux.documents", "com.termux", "org.lineageos.pcfiles"))
     }
 

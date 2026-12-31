@@ -9,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -42,11 +43,19 @@ class ShareManager(private val app: Application, private val onChanged: () -> Un
     private val hosts = ConcurrentHashMap<String, Thread>()
 
     /**
-     * The ~/mnt names of the FUSE folders this app serves that are not saved connections (the open vaults,
-     * VaultManager): [refresh] leaves them mounted, and they count in [served] so the service keeps them alive.
+     * Who else serves FUSE folders in ~/mnt that are not saved connections (the open vaults, VaultManager; the
+     * apps' document providers, AppProviders): [refresh] leaves their names mounted, and they count in [served] so
+     * the service keeps them alive. A source lists a name before it asks pc-sharesd to mount it, so a refresh
+     * running meanwhile does not unmount it.
      */
-    @Volatile
-    var otherServed: () -> Set<String> = { emptySet() }
+    private val servedSources = CopyOnWriteArrayList<() -> Set<String>>()
+
+    fun addServed(source: () -> Set<String>) {
+        servedSources += source
+    }
+
+    /** The ~/mnt names the other sources serve now. */
+    fun otherServed(): Set<String> = servedSources.flatMap { it() }.toSet()
 
     private val mounters: Map<Boolean, (ShareConnection, String, String) -> ShareResult> = mapOf(
         true to ::mountByKernel,

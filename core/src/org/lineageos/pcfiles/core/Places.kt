@@ -23,7 +23,7 @@ object StorageRoots {
     fun primary(roots: List<StorageRoot>): StorageRoot? = roots.firstOrNull { it.isPrimary }
 }
 
-enum class PlaceKind { RECENT, HOME, DESKTOP, DOCUMENTS, DOWNLOADS, PICTURES, MUSIC, VIDEOS, TRASH, VOLUME, BOOKMARK, SHARE, OFFLINE }
+enum class PlaceKind { RECENT, HOME, DESKTOP, DOCUMENTS, DOWNLOADS, PICTURES, MUSIC, VIDEOS, TRASH, VOLUME, BOOKMARK, SHARE, APP, OFFLINE }
 
 /** A sidebar entry. [label] is set for volumes and bookmarks; the other kinds have a fixed text. */
 data class Place(
@@ -34,7 +34,11 @@ data class Place(
     val root: StorageRoot? = null,
     val share: ShareConnection? = null,
     val offline: OfflineFolder? = null,
+    val app: ProviderRoot? = null,
 )
+
+/** A root of another app's documents provider as the sidebar lists it: [path] is its folder under ~/mnt. */
+data class AppPlace(val root: ProviderRoot, val path: String)
 
 /** An offline folder as the sidebar lists it: its local copy and the name shown. */
 data class OfflinePlace(val folder: OfflineFolder, val localPath: String, val label: String)
@@ -55,6 +59,7 @@ object Places {
         bookmarks: Bookmarks,
         shares: List<ShareConnection> = emptyList(),
         offline: List<OfflinePlace> = emptyList(),
+        apps: List<AppPlace> = emptyList(),
     ): List<Place> {
         val home = StorageRoots.primary(roots)
         val homePlaces = home?.let { buildHomePlaces(it) }.orEmpty()
@@ -64,8 +69,11 @@ object Places {
         val marks = bookmarks.items.map { Place(PlaceKind.BOOKMARK, Location.Folder(it.path), it.label) }
         val network = home?.let { buildSharePlaces(it, shares) }.orEmpty()
         return listOf(Place(PlaceKind.RECENT, Location.Recent)) + homePlaces +
-            Place(PlaceKind.TRASH, Location.Trash) + volumes + marks + network + offlinePlaces(offline)
+            Place(PlaceKind.TRASH, Location.Trash) + volumes + marks + network + appPlaces(apps) + offlinePlaces(offline)
     }
+
+    private fun appPlaces(apps: List<AppPlace>): List<Place> =
+        apps.map { Place(PlaceKind.APP, Location.Folder(it.path), it.root.title, app = it.root) }
 
     private fun offlinePlaces(offline: List<OfflinePlace>): List<Place> =
         offline.map { Place(PlaceKind.OFFLINE, Location.Folder(it.localPath), it.label, offline = it.folder) }

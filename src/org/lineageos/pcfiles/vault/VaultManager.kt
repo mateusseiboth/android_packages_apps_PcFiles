@@ -78,7 +78,7 @@ class VaultManager(
     }
 
     init {
-        shares.otherServed = { open.values.map { it.mountName }.toSet() }
+        shares.addServed { open.values.map { it.mountName }.toSet() }
         app.registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
         idleCheck.scheduleWithFixedDelay(::lockIdle, IDLE_CHECK_SECONDS, IDLE_CHECK_SECONDS, TimeUnit.SECONDS)
         // A file being written when the process ended stayed here, decrypted: it goes.
