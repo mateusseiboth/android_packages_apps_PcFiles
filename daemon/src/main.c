@@ -9,7 +9,9 @@
  *                                           no mounts, no file server)
  *
  * SMB (cifs) and NFS are mounted by the kernel. For the shares Files serves itself (SFTP, FTP, WebDAV) the
- * service only opens /dev/fuse, mounts it and hands the descriptor to Files.
+ * service opens /dev/fuse, mounts it and relays the kernel's requests and Files' replies between /dev/fuse and one end
+ * of a SOCK_SEQPACKET socket pair, whose other end it hands to Files (one message per request or reply, as on
+ * /dev/fuse). SELinux keeps platform apps away from /dev/fuse itself (platform_app_all.te neverallow).
  *
  * It is also the file server's side that needs root: the folders a user shares over SMB (SERVER_* requests), served by
  * the kernel's ksmbd through ksmbd-tools' ksmbd.mountd, which it configures, starts and stops.
@@ -20,6 +22,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -407,6 +410,77 @@ static void send_fuse_reply(int sock, const char *line, int fuse_fd)
 	(void)ignored;
 }
 
+/* The largest FUSE message either way: a READ reply of max_read (mount_fuse) or a WRITE request, plus headers. */
+#define FUSE_RELAY_BYTES (1048576 + 65536)
+
+/* Copies one message from one descriptor to the other: 1 while the relay goes on, 0 when it is over (unmounted, or
+ * Files closed its end). A reply the kernel refuses (ENOENT for a request it already dropped, EINVAL) only fails that
+ * reply, as when Files wrote /dev/fuse itself. */
+static int relay_message(int from, int to, char *buf, int to_socket)
+{
+	ssize_t n = read(from, buf, FUSE_RELAY_BYTES);
+	if (n < 0)
+		return errno == EINTR || errno == EAGAIN;
+	if (n == 0)
+		return 0;
+	ssize_t sent = to_socket ? send(to, buf, (size_t)n, MSG_NOSIGNAL) : write(to, buf, (size_t)n);
+	if (sent >= 0)
+		return 1;
+	return to_socket ? errno == EINTR : errno != ENODEV;
+}
+
+/* The relay process of one FUSE mount, until it is unmounted (ENODEV) or Files' end closes. Closing /dev/fuse when
+ * Files goes away aborts the connection, as Files closing it did. */
+static void __attribute__((noreturn)) run_fuse_relay(int fuse_fd, int sock)
+{
+	for (int fd = 3; fd < 1024; fd++)
+		if (fd != fuse_fd && fd != sock)
+			close(fd);
+	char *buf = malloc(FUSE_RELAY_BYTES);
+	struct pollfd fds[2] = { { fuse_fd, POLLIN, 0 }, { sock, POLLIN, 0 } };
+	while (buf) {
+		if (poll(fds, 2, -1) < 0) {
+			if (errno == EINTR)
+				continue;
+			break;
+		}
+		if ((fds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) || (fds[1].revents & (POLLERR | POLLNVAL)))
+			break;
+		if ((fds[0].revents & POLLIN) && !relay_message(fuse_fd, sock, buf, 1))
+			break;
+		if ((fds[1].revents & (POLLIN | POLLHUP)) && !relay_message(sock, fuse_fd, buf, 0))
+			break;
+	}
+	_exit(0);
+}
+
+/* Files' end of the relay for a FUSE mount, or -1 (then Files gets /dev/fuse itself, as before). Room for a whole
+ * message in the socket buffers: SO_SNDBUFFORCE and SO_RCVBUFFORCE go past wmem_max with CAP_NET_ADMIN. */
+static int start_fuse_relay(int client, int fuse_fd)
+{
+	int pair[2], size = 4 * FUSE_RELAY_BYTES;
+	if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair))
+		return -1;
+	for (int i = 0; i < 2; i++) {
+		if (setsockopt(pair[i], SOL_SOCKET, SO_SNDBUFFORCE, &size, sizeof size))
+			setsockopt(pair[i], SOL_SOCKET, SO_SNDBUF, &size, sizeof size);
+		if (setsockopt(pair[i], SOL_SOCKET, SO_RCVBUFFORCE, &size, sizeof size))
+			setsockopt(pair[i], SOL_SOCKET, SO_RCVBUF, &size, sizeof size);
+	}
+	pid_t pid = fork();
+	if (pid == 0) {
+		close(client);
+		close(pair[1]);
+		run_fuse_relay(fuse_fd, pair[0]);
+	}
+	close(pair[0]);
+	if (pid < 0) {
+		close(pair[1]);
+		return -1;
+	}
+	return pair[1];
+}
+
 static void do_mount(int sock, const struct env *env, const struct request *r)
 {
 	char path[PATH_CAP], line[PATH_CAP + 32];
@@ -430,10 +504,13 @@ static void do_mount(int sock, const struct env *env, const struct request *r)
 		return reply_error(sock, classify(err), err);
 	}
 	snprintf(line, sizeof line, "OK path=%s\n", path);
+	int relay_fd = fuse_fd >= 0 ? start_fuse_relay(sock, fuse_fd) : -1;
 	if (fuse_fd >= 0)
-		send_fuse_reply(sock, line, fuse_fd);
+		send_fuse_reply(sock, line, relay_fd >= 0 ? relay_fd : fuse_fd);
 	else
 		reply(sock, line);
+	if (relay_fd >= 0)
+		close(relay_fd);
 	if (fuse_fd >= 0)
 		close(fuse_fd);
 }

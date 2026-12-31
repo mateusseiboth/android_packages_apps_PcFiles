@@ -31,8 +31,13 @@ allow pc_sharesd unlabeled:filesystem relabelfrom;
 allow pc_sharesd fuse:filesystem relabelfrom;
 allow pc_sharesd media_rw_data_file:filesystem { relabelto mount unmount };
 allow media_rw_data_file media_rw_data_file:filesystem associate;
-# The FUSE device for the shares Files serves (SFTP, FTP, WebDAV): opened here and passed to Files.
+# The FUSE device for the shares Files serves (SFTP, FTP, WebDAV): opened, mounted and read and written here only. A
+# platform app may not touch /dev/fuse (platform_app_all.te neverallow), so a relay process of this domain copies the
+# kernel's requests to Files and Files' replies back over a SOCK_SEQPACKET socket pair (unix_stream_socket), whose
+# other end goes to Files; SO_SNDBUFFORCE and SO_RCVBUFFORCE (net_admin, below) make room for a whole message.
 allow pc_sharesd fuse_device:chr_file rw_file_perms;
+allow platform_app pc_sharesd:unix_stream_socket { read write getattr getopt setopt shutdown };
+allow platform_app pc_sharesd:fd use;
 # cifs and nfs open their connections in the kernel (kernel sockets); the names in the options are addresses, so no
 # DNS upcall runs.
 

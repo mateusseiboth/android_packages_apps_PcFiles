@@ -212,8 +212,11 @@ media scanner out of the shares.
   every share of a user that stopped (its emulated storage, `/mnt/user/<id>/emulated`, is no longer mounted), a
   few seconds after logout. Init unmounts the rest at shutdown. Unmount fails with "in use" while an app has a file
   open; the app reports it.
-- **SFTP, FTP, WebDAV** have no kernel client, so Files serves them: `pc-sharesd` opens `/dev/fuse`, mounts it on
-  the folder and passes the descriptor to the app, and `FuseServer` (`core/`, plain Kotlin) answers the kernel with
+- **SFTP, FTP, WebDAV** have no kernel client, so Files serves them: `pc-sharesd` opens `/dev/fuse` and mounts it on
+  the folder. SELinux keeps platform apps away from `/dev/fuse`, so a relay process of `pc-sharesd` copies each request
+  and reply between `/dev/fuse` and a `SOCK_SEQPACKET` socket pair (one message each, as on `/dev/fuse`) and the app
+  gets the socket's other end. `FuseServer` (`core/`, plain Kotlin) reads and writes it as it would `/dev/fuse` and
+  answers the kernel with
   calls on a `ShareStore` (`SftpStore`, `FtpStore`, `WebDavStore`). Files are read in 1 MiB pieces; a file opened for
   writing is kept in a temporary file in the app's cache and sent when it is closed. A foreground service
   (`ShareService`, type `specialUse`) keeps the process alive while any is mounted; if the app dies the mount is dead
