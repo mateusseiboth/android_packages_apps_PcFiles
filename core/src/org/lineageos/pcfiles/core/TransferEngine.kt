@@ -121,7 +121,7 @@ class TransferEngine(
 
     private fun replace(kind: TransferKind, source: File, target: File): String? {
         if (source.isDirectory && target.isDirectory) return merge(kind, source, target)
-        return guarded(source) {
+        return guarded(source, target) {
             if (target.isDirectory && !target.isSymlink()) Deleter.deleteTree(target, cancel)
             if (source.isDirectory && !target.delete()) throw IOException("Cannot replace ${target.path}")
             placeUnguarded(kind, source, target, overwrite = true)
@@ -129,14 +129,14 @@ class TransferEngine(
     }
 
     /** Two folders: the source's items go into the target one by one, each with its own conflicts. */
-    private fun merge(kind: TransferKind, source: File, target: File): String? = guarded(source) {
+    private fun merge(kind: TransferKind, source: File, target: File): String? = guarded(source, target) {
         source.readChildren().forEach { child -> placeResolving(kind, child, File(target, child.name)) }
         if (kind == TransferKind.MOVE) source.delete()
         target.path
     }
 
     private fun place(kind: TransferKind, source: File, target: File): String? =
-        guarded(source) { placeUnguarded(kind, source, target, overwrite = false) }
+        guarded(source, target) { placeUnguarded(kind, source, target, overwrite = false) }
 
     private fun placeUnguarded(kind: TransferKind, source: File, target: File, overwrite: Boolean): String {
         cancel.check()
@@ -206,17 +206,24 @@ class TransferEngine(
         listener.onProgress(TransferProgress(bytesDone, bytesTotal, itemsDone, itemsTotal, name))
 
     /** One item failing (unreadable, no space) is recorded and the rest goes on; a cancel stops all. */
-    private fun guarded(source: File, action: () -> String?): String? = try {
+    private fun guarded(source: File, target: File, action: () -> String?): String? = try {
         action()
     } catch (error: IOException) {
-        errors += TransferError(source.path, TransferFailure.IO, error.message)
+        errors += failureOf(source, target, error)
         null
     } catch (error: SecurityException) {
-        errors += TransferError(source.path, TransferFailure.IO, error.message)
+        errors += failureOf(source, target, error)
         null
+    }
+
+    private fun failureOf(source: File, target: File, error: Exception): TransferError {
+        val folder = target.parentFile
+        val failure = WriteFailures.classify(error, folder)
+        return TransferError(source.path, failure, error.message, folder?.path.takeIf { failure in FOLDER_FAILURES })
     }
 
     private companion object {
         const val BUFFER_BYTES = 256 * 1024
+        val FOLDER_FAILURES = setOf(TransferFailure.NO_PERMISSION, TransferFailure.READ_ONLY, TransferFailure.NO_SPACE)
     }
 }

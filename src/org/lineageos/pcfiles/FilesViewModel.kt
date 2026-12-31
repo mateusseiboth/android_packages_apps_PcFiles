@@ -70,6 +70,7 @@ import org.lineageos.pcfiles.core.StorageRoot
 import org.lineageos.pcfiles.core.StorageRoots
 import org.lineageos.pcfiles.core.TabSession
 import org.lineageos.pcfiles.core.TransferCheck
+import org.lineageos.pcfiles.core.TransferFailure
 import org.lineageos.pcfiles.core.TransferKind
 import org.lineageos.pcfiles.core.TransferRequest
 import org.lineageos.pcfiles.core.TransferRules
@@ -109,6 +110,13 @@ private val VAULT_MESSAGES: Map<VaultResult, Int> = mapOf(
     VaultResult.NameTaken to R.string.message_vault_name_taken,
     VaultResult.Busy to R.string.message_vault_busy,
     VaultResult.Failed to R.string.message_vault_failed,
+)
+
+/** What the person reads when an operation could not write into a folder, with that folder's name. */
+private val WRITE_MESSAGES: Map<TransferFailure, Int> = mapOf(
+    TransferFailure.NO_PERMISSION to R.string.message_write_no_permission,
+    TransferFailure.READ_ONLY to R.string.message_write_read_only,
+    TransferFailure.NO_SPACE to R.string.message_write_no_space,
 )
 
 /** One window: its tabs, what each tab shows, dialogs and menus. Shared state lives in [FilesServices]. */
@@ -1162,6 +1170,11 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         if (outcome.errors.isEmpty()) return
         if (event.kind == JobKind.TRASH) {
             dialog = FilesDialog.TrashFailed(outcome.errors.map { it.path })
+            return
+        }
+        val folderError = outcome.errors.firstOrNull { it.folder != null && it.failure in WRITE_MESSAGES }
+        if (folderError != null) {
+            message(WRITE_MESSAGES.getValue(folderError.failure), Paths.name(folderError.folder.orEmpty()))
             return
         }
         messages.trySend(UiMessage(plural = R.plurals.message_job_errors, quantity = outcome.errors.size))

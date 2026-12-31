@@ -22,10 +22,13 @@ class CancelToken {
 
 internal class CancelledException : RuntimeException()
 
-enum class TransferFailure { INTO_ITSELF, NOT_FOUND, EXISTS, IO }
+enum class TransferFailure { INTO_ITSELF, NOT_FOUND, EXISTS, IO, NO_PERMISSION, READ_ONLY, NO_SPACE }
 
-/** An item an operation could not handle; [detail] is the system's message, for the log. */
-data class TransferError(val path: String, val failure: TransferFailure, val detail: String? = null)
+/**
+ * An item an operation could not handle; [detail] is the system's message, for the log; [folder] is the folder it
+ * was going into, when the failure is about that folder (no permission, read only, full).
+ */
+data class TransferError(val path: String, val failure: TransferFailure, val detail: String? = null, val folder: String? = null)
 
 internal fun File.isSymlink(): Boolean = Files.isSymbolicLink(toPath())
 

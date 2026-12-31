@@ -219,6 +219,9 @@
         <item quantity="one">%1$d caminho copiado.</item>
         <item quantity="other">%1$d caminhos copiados.</item>
     </plurals>
+    <string name="message_write_no_permission">Sem permissão para gravar em “%1$s”. Copie para uma pasta sua, como a sua pasta pessoal nesse disco.</string>
+    <string name="message_write_read_only">“%1$s” é somente leitura. Copie para outro lugar.</string>
+    <string name="message_write_no_space">Falta espaço em “%1$s”. Libere espaço e tente de novo.</string>
     <plurals name="message_job_errors">
         <item quantity="one">%1$d item falhou.</item>
         <item quantity="other">%1$d itens falharam.</item>

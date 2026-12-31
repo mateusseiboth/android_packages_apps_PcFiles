@@ -219,6 +219,9 @@
         <item quantity="one">%1$d path copied.</item>
         <item quantity="other">%1$d paths copied.</item>
     </plurals>
+    <string name="message_write_no_permission">No permission to write in “%1$s”. Copy to a folder of yours, such as your home folder on that disk.</string>
+    <string name="message_write_read_only">“%1$s” is read only. Copy to another place.</string>
+    <string name="message_write_no_space">Not enough space in “%1$s”. Free some space and try again.</string>
     <plurals name="message_job_errors">
         <item quantity="one">%1$d item failed.</item>
         <item quantity="other">%1$d items failed.</item>

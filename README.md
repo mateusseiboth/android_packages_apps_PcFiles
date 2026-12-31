@@ -105,6 +105,11 @@ Tabs: Ctrl+T opens one, the plus button too.
   as it is, several items go into a folder named after the archive; entries pointing outside are refused);
   Properties (Ctrl+I or Alt+Enter: type, size counted live with items, location, modified, accessed, free space);
   Ctrl+Z undoes rename, move, copy, new folder, compress, extract and trash.
+- **Failed copies and moves**: when items cannot go into a folder, the message says why when the system tells it:
+  no permission to write there (a Linux system's root-owned folders on a disk from Disks: only folders the disk's
+  owner owns are the person's, see PcDisks), a read-only disk, or no free space; other failures count the items.
+  Every failure is logged with the system's own message (`PcFiles: COPY failed: <path>: <reason> <message>`), so a
+  log from Diagnostics tells the cause (`core/WriteFailures`).
 - **Drag and drop**: dragging items (by touch: a long press on selected items, then a drag) starts a system drag of `content://` URIs, so they go to other tabs (resting
   on a tab switches to it), folders, places, crumbs, other windows of the app and other apps. Within a volume
   items move, to another volume they are copied. Items dropped from other apps are copied in, unless their URI
