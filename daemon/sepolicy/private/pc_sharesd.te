@@ -18,8 +18,9 @@ allow pc_sharesd proc_mounts:file r_file_perms;
 
 # The share's folder in the person's storage: /data/media/<user>/mnt (0770 media_rw, made and given to media_rw), the
 # mount point in it, and .nomedia. The service runs in group media_rw (pc-sharesd.rc), which opens /data/media without
-# dac_override.
-allow pc_sharesd { media_rw_data_file media_userdir_file }:dir { create_dir_perms mounton };
+# dac_override. /data/media itself (media_userdir_file) is only searched (domain.te gives every coredomain that):
+# /data/media/<user> and all below it are media_rw_data_file, and vold.te keeps entries in /data/media to vold.
+allow pc_sharesd media_rw_data_file:dir { create_dir_perms mounton };
 allow pc_sharesd media_rw_data_file:file create_file_perms;
 allow pc_sharesd self:capability { chown fowner sys_admin };
 
@@ -39,9 +40,11 @@ allow pc_sharesd fuse_device:chr_file rw_file_perms;
 # runs here, in the daemon's own domain: it reads and writes the daemon's configuration, which a vendor domain may not
 # (core data). Running a vendor program from a core domain is a Treble exception, AOSP's documented one
 # (system_executes_vendor_violators), limited to that binary and its libraries.
+# The binary has a type of its own (pc_ksmbd_exec, device public/file.te): domain.te keeps every coredomain from plain
+# vendor_file. Its libraries (GLib, libintl, libpcre2, libnl) are same_process_hal_file, which every domain loads.
 typeattribute pc_sharesd system_executes_vendor_violators;
 allow pc_sharesd vendor_file:dir r_dir_perms;
-allow pc_sharesd vendor_file:file { rx_file_perms execute_no_trans };
+allow pc_sharesd pc_ksmbd_exec:file { rx_file_perms execute_no_trans };
 allow pc_sharesd pc_smb_data_file:dir create_dir_perms;
 allow pc_sharesd pc_smb_data_file:file create_file_perms;
 allow pc_sharesd pc_smb_run_file:dir create_dir_perms;
@@ -50,12 +53,15 @@ allow pc_sharesd pc_smb_run_file:{ file fifo_file } create_file_perms;
 # (CONFIG_SMB_SERVER_CHECK_CAP_NET_ADMIN). ksmbd.control stops it (/sys/class/ksmbd-control/kill_server).
 allow pc_sharesd self:netlink_generic_socket create_socket_perms_no_ioctl;
 allow pc_sharesd self:capability net_admin;
-allow pc_sharesd sysfs:file w_file_perms;
+# kill_server has a label of its own (genfs_contexts): Treble keeps coredomains from writing plain sysfs.
+type pc_sysfs_ksmbd, fs_type, sysfs_type;
+allow pc_sharesd pc_sysfs_ksmbd:file w_file_perms;
+allow pc_sharesd sysfs:dir search;
 # The lock's owner: its /proc/<pid>/cmdline is read to tell ksmbd.mountd apart from a reused pid.
 allow pc_sharesd self:dir r_dir_perms;
 allow pc_sharesd self:file r_file_perms;
 # The kernel's ksmbd threads (domain kernel) read and write the shared folders of /data/media for the SMB clients.
-allow kernel { media_rw_data_file media_userdir_file }:dir create_dir_perms;
+allow kernel media_rw_data_file:dir create_dir_perms;
 allow kernel media_rw_data_file:file create_file_perms;
 
 # Files runs as a platform_app: it starts pc-sharesd and talks to its socket.

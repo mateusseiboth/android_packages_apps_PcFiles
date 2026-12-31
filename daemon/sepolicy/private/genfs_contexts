@@ -1,0 +1,3 @@
+# ksmbd-tools' kill switch, /sys/class/ksmbd-control/kill_server (a class attribute), written by ksmbd.control
+# in pc_sharesd (pc_sharesd.te).
+genfscon sysfs /class/ksmbd-control u:object_r:pc_sysfs_ksmbd:s0
