@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
@@ -77,6 +78,7 @@ import org.lineageos.pcfiles.core.MenuLayout
 import org.lineageos.pcfiles.core.MenuRow
 import org.lineageos.pcfiles.core.OfflineFolder
 import org.lineageos.pcfiles.core.Place
+import org.lineageos.pcfiles.core.ProviderRoot
 import org.lineageos.pcfiles.core.PlaceKind
 import org.lineageos.pcfiles.core.ServerPaths
 import org.lineageos.pcfiles.core.ShareConnection
@@ -313,7 +315,7 @@ private fun placeEntries(vm: FilesViewModel, place: Place): MenuGroups {
     val open = listOf(
         MenuEntry(context.getString(R.string.action_open), Icons.Filled.FolderOpen) { vm.openPlace(place) },
         MenuEntry(context.getString(R.string.action_open_in_new_tab), Icons.Filled.Tab) { vm.openPlace(place, newTab = true) },
-        folder?.takeIf { place.share == null }?.let { MenuEntry(context.getString(R.string.action_open_in_new_window), Icons.Filled.WebAsset) { vm.newWindow(it) } },
+        folder?.takeIf { place.share == null && place.app == null }?.let { MenuEntry(context.getString(R.string.action_open_in_new_window), Icons.Filled.WebAsset) { vm.newWindow(it) } },
     )
     val bookmark = listOf(
         MenuEntry(context.getString(R.string.action_rename_bookmark), Icons.Filled.Edit) {
@@ -323,15 +325,27 @@ private fun placeEntries(vm: FilesViewModel, place: Place): MenuGroups {
     ).takeIf { place.kind == PlaceKind.BOOKMARK }.orEmpty()
     val share = place.share?.let { shareEntries(vm, it) }.orEmpty()
     val offline = place.offline?.let { offlineFolderEntries(vm, it) }.orEmpty()
+    val app = place.app?.let { appRootEntries(vm, it) }.orEmpty()
     val device = listOf(
         place.root?.takeIf { place.isEjectable }?.let { root -> MenuEntry(context.getString(R.string.action_eject), Icons.Filled.Eject) { vm.eject(root) } },
         MenuEntry(context.getString(R.string.action_empty_trash), Icons.Filled.DeleteSweep) { vm.requestEmptyTrash() }.takeIf { place.kind == PlaceKind.TRASH },
         folder?.takeIf { vm.isVaultUnlocked(it) }?.let { lockVaultEntry(vm, it) },
     )
     val properties = listOf(
-        folder?.takeIf { place.share == null }?.let { MenuEntry(context.getString(R.string.action_properties), Icons.Filled.Info) { vm.showFolderProperties(it) } },
+        folder?.takeIf { place.share == null && place.app == null }?.let { MenuEntry(context.getString(R.string.action_properties), Icons.Filled.Info) { vm.showFolderProperties(it) } },
     )
-    return listOf(open, bookmark, share, offline, device, properties)
+    return listOf(open, bookmark, share, app, offline, device, properties)
+}
+
+/** Let go of an open root of another app, and hide a root from the sidebar. */
+@Composable
+private fun appRootEntries(vm: FilesViewModel, root: ProviderRoot): List<MenuEntry?> {
+    val context = LocalContext.current
+    val isMounted = vm.services.apps.folderOf(root.key) != null
+    return listOf(
+        MenuEntry(context.getString(R.string.action_disconnect), Icons.Filled.LinkOff) { vm.disconnectAppRoot(root) }.takeIf { isMounted },
+        MenuEntry(context.getString(R.string.action_hide_from_sidebar), Icons.Filled.VisibilityOff) { vm.hideAppRoot(root) },
+    )
 }
 
 /** Keep a folder of a connection on this device, or stop keeping it. */

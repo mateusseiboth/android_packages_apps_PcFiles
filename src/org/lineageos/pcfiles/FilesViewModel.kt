@@ -52,6 +52,7 @@ import org.lineageos.pcfiles.core.OfflineFolder
 import org.lineageos.pcfiles.core.OfflinePaths
 import org.lineageos.pcfiles.core.Paths
 import org.lineageos.pcfiles.core.Place
+import org.lineageos.pcfiles.core.ProviderRoot
 import org.lineageos.pcfiles.core.SearchText
 import org.lineageos.pcfiles.core.FoundServer
 import org.lineageos.pcfiles.core.NfsExports
@@ -80,6 +81,7 @@ import org.lineageos.pcfiles.core.ViewMode
 import org.lineageos.pcfiles.core.ZipArchives
 import org.lineageos.pcfiles.core.folderPath
 import org.lineageos.pcfiles.cloud.CloudLogin
+import org.lineageos.pcfiles.apps.AppMountResult
 import org.lineageos.pcfiles.shares.OAuthProvider
 import org.lineageos.pcfiles.shares.ServerFinder
 import org.lineageos.pcfiles.vault.VaultResult
@@ -102,6 +104,12 @@ private val SHARE_FAILURES: Map<ShareFailure, Int> = mapOf(
     ShareFailure.HOST_KEY_CHANGED to R.string.message_share_key_changed,
     ShareFailure.FAILED to R.string.message_share_failed,
     ShareFailure.LOCAL_NETWORK to R.string.message_share_local_network,
+)
+
+/** What the person reads when another app's root does not open; each text names it. */
+private val APP_FAILURES: Map<ShareFailure, Int> = mapOf(
+    ShareFailure.DENIED to R.string.message_app_denied,
+    ShareFailure.UNREACHABLE to R.string.message_app_unreachable,
 )
 
 /** What the person reads after a vault action that did not open it (a wrong password asks again instead). */
@@ -209,6 +217,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        services.apps.refreshIfStale()
         viewModelScope.launch { services.changes.collect(::reloadShowing) }
         viewModelScope.launch { services.jobs.finished.collect(::onJobFinished) }
         viewModelScope.launch {
@@ -408,6 +417,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openPlace(place: Place, newTab: Boolean = false) {
         place.share?.let { return openShare(it, newTab) }
+        place.app?.let { return openAppRoot(it, newTab) }
         // A pinned folder inside a share that is not connected: connect, then show the folder.
         place.location.folderPath?.let(::shareOfPath)?.takeIf { it.id !in services.shares.mounted.value }
             ?.let { return showAfterConnect(it, place.location, newTab) }
@@ -1093,6 +1103,35 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             load(tab.id)
         }
     }
+
+    // Other apps' files (README, "Other apps' files").
+
+    /** Mounts the root when needed, then shows its folder. */
+    fun openAppRoot(root: ProviderRoot, newTab: Boolean = false) {
+        val show = { folder: String -> if (newTab) openTab(Location.Folder(folder)) else navigate(Location.Folder(folder)) }
+        services.apps.folderOf(root.key)?.let { return show(it) }
+        viewModelScope.launch {
+            when (val result = withContext(Dispatchers.IO) { services.apps.mount(root) }) {
+                is AppMountResult.Mounted -> show(result.folder)
+                is AppMountResult.Failed -> message(APP_FAILURES[result.failure] ?: R.string.message_app_failed, root.title)
+            }
+        }
+    }
+
+    fun disconnectAppRoot(root: ProviderRoot) {
+        services.apps.folderOf(root.key)?.let { moveTabsOutOf(it, home) }
+        viewModelScope.launch {
+            val isDone = withContext(Dispatchers.IO) { services.apps.unmount(root.key) }
+            if (!isDone) message(R.string.message_app_busy, root.title)
+        }
+    }
+
+    fun hideAppRoot(root: ProviderRoot) {
+        services.apps.folderOf(root.key)?.let { moveTabsOutOf(it, home) }
+        viewModelScope.launch(Dispatchers.IO) { services.apps.hide(root.key) }
+    }
+
+    fun showAppRoot(root: ProviderRoot) = services.apps.show(root.key)
 
     // Vaults (README, "Vaults").
 

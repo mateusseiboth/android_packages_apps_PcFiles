@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lan
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,6 +60,7 @@ import org.lineageos.pcfiles.FilesViewModel
 import org.lineageos.pcfiles.MenuTarget
 import org.lineageos.pcfiles.MtpDevice
 import org.lineageos.pcfiles.R
+import org.lineageos.pcfiles.core.AppPlace
 import org.lineageos.pcfiles.core.Location
 import org.lineageos.pcfiles.core.OfflineFolder
 import org.lineageos.pcfiles.core.OfflinePlace
@@ -68,7 +70,11 @@ import org.lineageos.pcfiles.core.Paths
 import org.lineageos.pcfiles.core.Place
 import org.lineageos.pcfiles.core.PlaceKind
 import org.lineageos.pcfiles.core.Places
+import org.lineageos.pcfiles.core.ProviderRoot
+import org.lineageos.pcfiles.core.ProviderRoots
 import org.lineageos.pcfiles.core.ShareConnection
+import org.lineageos.pcfiles.core.ShareMounts
+import org.lineageos.pcfiles.core.StorageRoots
 import org.lineageos.pcfiles.core.folderPath
 import org.lineageos.pcui.scroll.desktopVerticalScroll
 
@@ -87,7 +93,7 @@ private val PLACE_ACCENTS: Map<PlaceKind, Accent> = mapOf(
 /** The header over each section of the sidebar; the first one (places) has none after the title. */
 private val SECTION_TITLES: List<Int> = listOf(
     R.string.sidebar_places, R.string.sidebar_devices, R.string.sidebar_bookmarks, R.string.sidebar_network,
-    R.string.sidebar_offline,
+    R.string.sidebar_apps, R.string.sidebar_offline,
 )
 private const val MIN_SIDEBAR = 160
 private const val MAX_SIDEBAR = 420
@@ -101,11 +107,15 @@ private val SECTIONS: List<Set<PlaceKind>> = listOf(
     setOf(PlaceKind.VOLUME),
     setOf(PlaceKind.BOOKMARK),
     setOf(PlaceKind.SHARE),
+    setOf(PlaceKind.APP),
     setOf(PlaceKind.OFFLINE),
 )
 
 /** The network section is always there: it holds the way to add a connection. */
 private val NETWORK_SECTION = SECTIONS.indexOf(setOf(PlaceKind.SHARE))
+
+/** Other apps' roots (Google Drive, Termux); the section also shows while some are hidden, to show them again. */
+private val APPS_SECTION = SECTIONS.indexOf(setOf(PlaceKind.APP))
 
 /** Phones and cameras on USB (MTP) go under the volumes; the section shows when either is there. */
 private val DEVICES_SECTION = SECTIONS.indexOf(setOf(PlaceKind.VOLUME))
@@ -120,8 +130,14 @@ fun Sidebar(vm: FilesViewModel, width: Int) {
     val mtpDevices by vm.services.mtpDevices.collectAsState()
     val offlineFolders by vm.services.offline.folders.collectAsState()
     val offlinePlaces = remember(roots, shares, offlineFolders) { offlinePlacesOf(vm, offlineFolders.items, shares) }
-    val places = remember(roots, bookmarks, shares, offlinePlaces) { Places.build(roots, bookmarks, shares, offlinePlaces) }
-    val alwaysShown = setOfNotNull(NETWORK_SECTION, DEVICES_SECTION.takeIf { mtpDevices.isNotEmpty() })
+    val appRoots by vm.services.apps.roots.collectAsState()
+    val hiddenApps by vm.services.apps.hidden.collectAsState()
+    val appsMounted by vm.services.apps.mounted.collectAsState()
+    val appsWorking by vm.services.apps.working.collectAsState()
+    val appPlaces = remember(roots, appRoots, hiddenApps, appsMounted, shares) { appPlacesOf(vm, appRoots, hiddenApps, appsMounted) }
+    val hasHiddenApps = appRoots.any { it.key in hiddenApps }
+    val places = remember(roots, bookmarks, shares, offlinePlaces, appPlaces) { Places.build(roots, bookmarks, shares, offlinePlaces, appPlaces) }
+    val alwaysShown = setOfNotNull(NETWORK_SECTION, DEVICES_SECTION.takeIf { mtpDevices.isNotEmpty() }, APPS_SECTION.takeIf { hasHiddenApps })
     val current = vm.currentTab?.location
     Column(
         Modifier.width(width.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)
@@ -140,8 +156,11 @@ fun Sidebar(vm: FilesViewModel, width: Int) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp),
             )
-            section.forEach { place -> PlaceRow(vm, place, place.location == current, mounted, working) }
+            section.forEach { place ->
+                PlaceRow(vm, place, place.location == current, mounted + appsMounted.keys, working + appsWorking)
+            }
             if (index == DEVICES_SECTION) mtpDevices.forEach { MtpDeviceRow(vm, it) }
+            if (index == APPS_SECTION && hasHiddenApps) HiddenAppsRow(vm)
             if (index == NETWORK_SECTION) {
                 AddShareRow(vm)
                 SharingRow(vm)
@@ -168,13 +187,14 @@ private fun PlaceRow(vm: FilesViewModel, place: Place, isCurrent: Boolean, mount
                 onSecondary = { position -> vm.openMenu(MenuTarget.PlaceItem(place), position) },
                 onMiddle = { vm.openPlace(place, newTab = true) },
             )
-            .fileDropTarget(enabled = (folder != null && (place.share?.let { it.id in mounted } ?: true)) || isTrash, onHover = { isDropHover = it }) { uris ->
+            .fileDropTarget(enabled = (folder != null && isConnected(place, mounted)) || isTrash, onHover = { isDropHover = it }) { uris ->
                 folder?.let { vm.drop(uris, it) } ?: vm.dropToTrash(uris)
             }
             .padding(start = 8.dp, end = 4.dp),
     ) {
         Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(placeIcon(place), if (isCurrent) Accent.PRIMARY else PLACE_ACCENTS[place.kind] ?: Accent.NEUTRAL, size = 32.dp)
+            val accent = if (isCurrent) Accent.PRIMARY else PLACE_ACCENTS[place.kind] ?: Accent.NEUTRAL
+            place.app?.let { AppRootIcon(vm, it, 32.dp, accent) } ?: IconTile(placeIcon(place), accent, size = 32.dp)
             Spacer(Modifier.width(12.dp))
             Text(
                 placeName(place),
@@ -185,6 +205,7 @@ private fun PlaceRow(vm: FilesViewModel, place: Place, isCurrent: Boolean, mount
                 modifier = Modifier.weight(1f),
             )
             place.share?.let { share -> ShareState(vm, share, isMounted = share.id in mounted, isWorking = share.id in working) }
+            place.app?.let { root -> AppRootState(vm, root, isMounted = root.key in mounted, isWorking = root.key in working) }
             place.root?.takeIf { place.isEjectable }?.let { root ->
                 IconButton(onClick = { vm.eject(root) }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Filled.Eject, contentDescription = stringResource(R.string.action_eject), modifier = Modifier.size(18.dp))
@@ -193,6 +214,57 @@ private fun PlaceRow(vm: FilesViewModel, place: Place, isCurrent: Boolean, mount
         }
         if (place.kind == PlaceKind.VOLUME) VolumeUsage(vm, place)
         place.offline?.let { OfflineStatusLine(vm, it) }
+        place.app?.summary?.takeIf { it.isNotBlank() }?.let { AppSummaryLine(it) }
+    }
+}
+
+/** A share or an app's root takes drops only while it is connected (mounted); other places always. */
+private fun isConnected(place: Place, mounted: Set<String>): Boolean =
+    (place.share?.id ?: place.app?.key)?.let { it in mounted } ?: true
+
+/** The visible roots of other apps, at their folder in ~/mnt (mounted, or where they will be). */
+private fun appPlacesOf(vm: FilesViewModel, roots: List<ProviderRoot>, hidden: Set<String>, mounted: Map<String, String>): List<AppPlace> {
+    val home = StorageRoots.primary(vm.roots)?.path ?: return emptyList()
+    val names = vm.services.apps.folderNames()
+    return ProviderRoots.visible(roots, hidden).mapNotNull { root ->
+        val folder = mounted[root.key] ?: names[root.key]?.let { Paths.child(Paths.child(home, ShareMounts.FOLDER), it) }
+        folder?.let { AppPlace(root, it) }
+    }
+}
+
+/** The account or place an app's root is about ("me@example.org"), under its name. */
+@Composable
+private fun AppSummaryLine(summary: String) {
+    Text(
+        summary,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 44.dp, end = 12.dp, bottom = 8.dp),
+    )
+}
+
+/** An app's root: a spinner while it opens, a button to let it go while it is open. */
+@Composable
+private fun AppRootState(vm: FilesViewModel, root: ProviderRoot, isMounted: Boolean, isWorking: Boolean) {
+    if (isWorking) return CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+    if (!isMounted) return
+    IconButton(onClick = { vm.disconnectAppRoot(root) }, modifier = Modifier.size(32.dp)) {
+        Icon(Icons.Filled.LinkOff, contentDescription = stringResource(R.string.action_disconnect), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** "Show hidden apps": the roots hidden from the sidebar, to show them again. */
+@Composable
+private fun HiddenAppsRow(vm: FilesViewModel) {
+    Row(
+        Modifier.fillMaxWidth().clip(PLACE_SHAPE).clickable { vm.dialog = FilesDialog.HiddenApps }.padding(start = 8.dp, end = 4.dp).height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(Icons.Filled.VisibilityOff, Accent.NEUTRAL, size = 32.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.sidebar_hidden_apps), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

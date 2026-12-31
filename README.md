@@ -330,6 +330,44 @@ work as for any share. Their icon is a cloud.
 - **Later**: Nextcloud single sign on through the Nextcloud app (its AIDL service, GPL-3.0-or-later library), Box,
   pCloud, Google Docs export, an offline file-level state badge.
 
+## Other apps' files
+
+Apps that offer their files to the system's file picker (a `DocumentsProvider`: Google Drive, the Nextcloud,
+Dropbox and OneDrive apps, Termux and others) are listed in the sidebar's **Apps** section, one entry per root,
+with the provider's icon and its summary (the account) under the name. Clicking one opens it like a network share:
+`AppProviders` asks the provider for its root folder, pc-sharesd mounts a FUSE folder at `~/mnt/<name>` and a
+`FuseServer` answers with a `ProviderStore`. Browse, open, copy in and out, drag and drop, new folder, rename, move
+and delete then work as in any folder, and the Terminal and other apps see the folder too while it is open. The
+person's own Google Drive, OneDrive and Dropbox connections ("Cloud storage") are separate and unchanged.
+
+- **Which providers**: `PackageManager.queryIntentContentProviders` with `DocumentsContract.PROVIDER_INTERFACE`
+  for the running user, with DocumentsUI's rules (exported, `grantUriPermissions`, read and write permission
+  `MANAGE_DOCUMENTS`, the app not stopped). Left out (`ProviderRoots.isNative`): what Files shows itself
+  (external storage, media, downloads, MTP, its own providers), the developer tools' bug reports and traces,
+  DocumentsUI's archives, roots without a top folder and roots marked advanced. An app installed but never opened
+  shows up after it is opened once. The list follows installs, removals and the providers' notices on their roots.
+- **Names**: the root's title; "title (summary)" when two roots share a title (two Google accounts); a number when
+  a share or vault already has the name (`ProviderRoots.mountNames`).
+- **What a document allows**: its `FLAG_SUPPORTS_*` flags. Writing, deleting, renaming or moving what the provider
+  does not allow fails like a read-only folder. Writes replace the content (`"wt"`, else `"w"` and a cut to size)
+  or create the document first.
+- **Virtual documents** (Google Docs, Sheets, Slides): shown read-only as their export, `.docx`, `.xlsx`, `.pptx`,
+  or another type the provider offers (`ExportTypes`); one with no export (Forms) is not listed. Their size reads 0
+  until the first open (the folder serves them with direct I/O, so programs read them to the end).
+- **Slow or dead providers**: the binder client is unstable (a provider that dies does not end Files, which also
+  serves the shares and vaults), and every call has a time limit (roots 5 s, folders 15 s, opening a file 60 s).
+  A provider that does not answer gives an error to the folder that asked; the window stays responsive.
+- **Changes**: a listed folder follows the provider's notices; a listing the provider is still loading
+  (`EXTRA_LOADING`) shows what came and reloads when the rest arrives.
+- **Hide and disconnect**: the entry's menu has "Disconnect" while it is open (or the button next to it) and
+  "Hide from sidebar". "Show hidden apps" at the end of the section lists the hidden roots; a click shows one again.
+- **Code**: `core/AppDocuments.kt` (roots, names, hidden roots, document names, export types, `DocumentTree`, the
+  path to document id cache); `src/apps/`: `AppProviders`, `ProviderStore`, `ProviderLink`; `ui/AppDialogs.kt`.
+- **Limits**: a provider that hands a pipe (many cloud apps) is downloaded whole before the first byte is read, into
+  the app's cache, and that copy is deleted after 30 s without reads. Thumbnails come from the file itself, not
+  from the provider's thumbnails. Paging of very large folders is left to the provider. Search does not use the
+  provider's search.
+
 ## Storage access
 
 The app reads and writes the user's volumes with `java.io` under its all files access
@@ -399,6 +437,8 @@ dragged, only under the user's volumes, through URI grants.
   and `ShareStore` (the FUSE protocol over a remote file system), `ShareDiscovery` (NetBIOS names, NFS exports).
 - `core/` vaults: `Vault` (header, key derivations, names, chunked contents, `VaultStore`, `VaultRules`);
   `MenuLayout` (menu groups to rows with dividers). `src/vault/`: `VaultManager`; `ui/VaultDialogs.kt`.
+- Other apps' files: `core/AppDocuments.kt`; `src/apps/`: `AppProviders`, `ProviderStore`, `ProviderLink`;
+  `ui/AppDialogs.kt`.
 - `src/shares/`: `ShareManager`, `ShareRepository`, `ShareVault`, `DaemonLink`, the stores, `HttpLink`,
   `ServerFinder`, `ShareService`, `ShareBootReceiver`. `daemon/`: `pc-sharesd` (C), its `.rc` and SELinux files.
 - Sharing folders: `core/FileServer` (shares, name and account rules, network kinds, the `SERVER_*` protocol);
@@ -420,8 +460,8 @@ make -C daemon                           # host build of pc-sharesd with -Wall -
 ```
 
 `core/run_tests.sh` runs every `class ...Test` declared in `core/tests` (file system tests use temporary
-folders). `tools/typecheck.sh` needs the framework, MediaProvider module (MediaStore, PdfRenderer) and coroutines
-jars of a previous build in `out/soong/.intermediates`; it builds no APK. In Soong the core tests are
+folders). `tools/typecheck.sh` needs the framework, MediaProvider, Connectivity and Wi-Fi module and coroutines
+jars of a previous build, and compiles `vendor/pc/ui/compose` along in `out/soong/.intermediates`; it builds no APK. In Soong the core tests are
 `PcFilesCoreTests` (`atest`-able).
 
 ## Build integration

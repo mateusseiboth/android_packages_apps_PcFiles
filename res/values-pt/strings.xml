@@ -341,6 +341,15 @@
     <string name="share_login_waiting">Entre pelo navegador. Esta janela continua sozinha.</string>
     <string name="share_login_failed">A entrada não terminou. Confira o endereço e tente de novo.</string>
     <string name="sidebar_offline">Offline</string>
+    <string name="sidebar_apps">Apps</string>
+    <string name="sidebar_hidden_apps">Mostrar apps ocultos</string>
+    <string name="action_hide_from_sidebar">Ocultar da barra lateral</string>
+    <string name="dialog_hidden_apps">Apps ocultos</string>
+    <string name="dialog_hidden_apps_text">Clique em um app para mostrá-lo de novo na barra lateral.</string>
+    <string name="message_app_unreachable">“%1$s” não está respondendo. Tente de novo em instantes.</string>
+    <string name="message_app_denied">“%1$s” não permitiu o acesso. Abra o app, entre na conta e tente de novo.</string>
+    <string name="message_app_failed">Não foi possível abrir “%1$s”.</string>
+    <string name="message_app_busy">“%1$s” está em uso. Feche os arquivos abertos dele e tente de novo.</string>
     <string name="action_keep_offline">Manter offline</string>
     <string name="action_stop_offline">Parar de manter offline</string>
     <string name="action_sync_now">Sincronizar agora</string>
