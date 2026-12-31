@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الملفات</string>
+
+    <!-- Sidebar and path bar -->
+    <string name="place_recent">الأخيرة</string>
+    <string name="place_home">الرئيسية</string>
+    <string name="place_desktop">سطح المكتب</string>
+    <string name="place_documents">المستندات</string>
+    <string name="place_downloads">التنزيلات</string>
+    <string name="place_pictures">الصور</string>
+    <string name="place_music">الموسيقى</string>
+    <string name="place_videos">الفيديوهات</string>
+    <string name="place_trash">المهملات</string>
+    <string name="place_device">الجهاز</string>
+
+    <!-- Type column -->
+    <string name="kind_folder">مجلد</string>
+    <string name="kind_image">صورة</string>
+    <string name="kind_video">فيديو</string>
+    <string name="kind_audio">صوت</string>
+    <string name="kind_pdf">مستند PDF</string>
+    <string name="kind_document">مستند</string>
+    <string name="kind_spreadsheet">جدول بيانات</string>
+    <string name="kind_presentation">عرض تقديمي</string>
+    <string name="kind_text">نص</string>
+    <string name="kind_code">شفرة مصدرية</string>
+    <string name="kind_archive">أرشيف</string>
+    <string name="kind_apk">تطبيق Android</string>
+    <string name="kind_other">ملف</string>
+
+    <!-- List columns -->
+    <string name="column_name">الاسم</string>
+    <string name="column_size">الحجم</string>
+    <string name="column_type">النوع</string>
+    <string name="column_modified">تاريخ التعديل</string>
+    <string name="column_location">الموقع</string>
+    <string name="column_original_location">الموقع الأصلي</string>
+    <string name="column_trashed_on">تاريخ النقل للمهملات</string>
+    <string name="date_yesterday_at">أمس %1$s</string>
+
+    <!-- Actions -->
+    <string name="action_back">رجوع</string>
+    <string name="action_forward">تقديم</string>
+    <string name="action_up">المجلد الأصل</string>
+    <string name="action_search">بحث</string>
+    <string name="action_list_view">عرض قائمة</string>
+    <string name="action_grid_view">عرض شبكة</string>
+    <string name="action_view_options">خيارات العرض</string>
+    <string name="action_more">القائمة الرئيسية</string>
+    <string name="action_sidebar">الشريط الجانبي</string>
+    <string name="action_bookmarks_in_pickers">الإشارات المرجعية في مربعات حوار الملفات</string>
+    <string name="action_close_search">إغلاق البحث</string>
+    <string name="action_new_tab">تبويب جديد</string>
+    <string name="action_close_tab">إغلاق التبويب</string>
+    <string name="action_close_other_tabs">إغلاق التبويبات الأخرى</string>
+    <string name="action_move_tab_to_window">نقل التبويب إلى نافذة جديدة</string>
+    <string name="action_reopen_tab">إعادة فتح التبويب المغلق</string>
+    <string name="action_new_window">نافذة جديدة</string>
+    <string name="action_new_folder">مجلد جديد…</string>
+    <string name="action_open">فتح</string>
+    <string name="action_open_with_app">فتح باستخدام %1$s</string>
+    <string name="action_open_with">فتح باستخدام تطبيق آخر…</string>
+    <string name="action_open_in_new_tab">فتح في تبويب جديد</string>
+    <string name="action_open_in_new_window">فتح في نافذة جديدة</string>
+    <string name="action_cut">قص</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_copy_path">نسخ كمسار</string>
+    <string name="action_paste">لصق</string>
+    <string name="action_paste_into">لصق داخل المجلد</string>
+    <string name="action_rename">إعادة تسمية…</string>
+    <string name="action_rename_short">إعادة تسمية</string>
+    <string name="action_compress">ضغط…</string>
+    <string name="action_extract">استخراج هنا</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_set_wallpaper">تعيين كخلفية</string>
+    <string name="action_add_bookmark">إضافة إلى الإشارات المرجعية</string>
+    <string name="action_remove_bookmark">إزالة من الإشارات المرجعية</string>
+    <string name="action_rename_bookmark">إعادة تسمية الإشارة المرجعية…</string>
+    <string name="action_trash">نقل إلى المهملات</string>
+    <string name="action_delete_forever">حذف نهائياً…</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_empty_trash">إفراغ المهملات…</string>
+    <string name="action_empty_trash_short">إفراغ المهملات</string>
+    <string name="action_properties">الخصائص</string>
+    <string name="action_select_all">تحديد الكل</string>
+    <string name="action_select">تحديد</string>
+    <string name="action_unselect">إلغاء التحديد</string>
+    <string name="action_show_hidden">إظهار الملفات المخفية</string>
+    <string name="action_reload">إعادة تحميل</string>
+    <string name="action_sort_reversed">عكس الترتيب</string>
+    <string name="action_zoom_in">تكبير</string>
+    <string name="action_zoom_out">تصغير</string>
+    <string name="action_zoom_reset">الحجم الطبيعي</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_shortcuts">اختصارات لوحة المفاتيح</string>
+    <string name="action_eject">إخراج</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_create">إنشاء</string>
+    <string name="action_skip">تخطي</string>
+    <string name="action_keep_both">الاحتفاظ بكليهما</string>
+    <string name="action_replace">استبدال</string>
+    <string name="action_merge">دمج</string>
+    <string name="action_go_home">الذهاب إلى المنزل</string>
+    <string name="action_allow_access">السماح بالوصول</string>
+
+    <!-- Header fields -->
+    <string name="hint_location">اكتب مسار مجلد</string>
+    <string name="hint_search">بحث</string>
+    <string name="search_subfolders">المجلدات الفرعية</string>
+
+    <!-- Empty and broken listings -->
+    <string name="empty_folder">هذا المجلد فارغ.</string>
+    <string name="empty_no_results">لا توجد نتائج.</string>
+    <string name="empty_trash">المهملات فارغة.</string>
+    <string name="empty_recent">لا توجد ملفات حديثة.</string>
+    <string name="empty_not_found">هذا المجلد لم يعد موجوداً.</string>
+    <string name="empty_no_access">اسمح بالوصول إلى ملفاتك لرؤية هذا المجلد.</string>
+    <string name="empty_cannot_open">لا يمكن فتح هذا المجلد.</string>
+    <string name="trash_hint">حدد العناصر لاستعادتها أو حذفها.</string>
+
+    <!-- Status -->
+    <string name="status_searching">جارٍ البحث…</string>
+    <string name="status_selected_one">تم تحديد “%1$s” (%2$s)</string>
+    <plurals name="status_selected">
+        <item quantity="one">تم تحديد %1$d عنصر (%2$s)</item>
+        <item quantity="other">تم تحديد %1$d عناصر (%2$s)</item>
+    </plurals>
+    <plurals name="size_bytes">
+        <item quantity="one">%1$d بايت</item>
+        <item quantity="other">%1$d بايت</item>
+    </plurals>
+    <plurals name="size_items">
+        <item quantity="one">%1$d عنصر</item>
+        <item quantity="other">%1$d عناصر</item>
+    </plurals>
+
+    <!-- Names -->
+    <string name="dialog_new_folder">مجلد جديد</string>
+    <string name="new_folder_name">مجلد جديد</string>
+    <string name="dialog_rename_file">إعادة تسمية الملف</string>
+    <string name="dialog_rename_folder">إعادة تسمية المجلد</string>
+    <string name="dialog_compress">ضغط</string>
+    <string name="archive_name">أرشيف</string>
+    <string name="dialog_rename_bookmark">إعادة تسمية الإشارة المرجعية</string>
+    <!-- Added to the name of a copy made in the same folder: "photo (copy).jpg" -->
+    <string name="copy_word">نسخة</string>
+    <string name="name_has_slash">لا يمكن أن تحتوي الأسماء على “/”.</string>
+    <string name="name_dot">“.” و“..” ليسا اسمين صالحين.</string>
+    <string name="name_too_long">هذا الاسم طويل جداً.</string>
+    <string name="name_exists">هذا الاسم مستخدم بالفعل.</string>
+    <string name="name_hidden">الأسماء التي تبدأ بنقطة تكون مخفية.</string>
+
+    <!-- Delete -->
+    <string name="dialog_delete_one">حذف “%1$s” نهائياً؟</string>
+    <plurals name="dialog_delete_many">
+        <item quantity="one">حذف %1$d عنصر نهائياً؟</item>
+        <item quantity="other">حذف %1$d عناصر نهائياً؟</item>
+    </plurals>
+    <string name="dialog_delete_text">لا يمكن التراجع عن هذا.</string>
+    <string name="dialog_empty_trash">إفراغ المهملات؟</string>
+    <plurals name="dialog_trash_failed">
+        <item quantity="one">تعذّر نقل %1$d عنصر إلى المهملات</item>
+        <item quantity="other">تعذّر نقل %1$d عناصر إلى المهملات</item>
+    </plurals>
+    <string name="dialog_trash_failed_text">حذف نهائياً بدلاً من ذلك؟</string>
+
+    <!-- Properties -->
+    <string name="property_type">النوع</string>
+    <string name="property_size">الحجم</string>
+    <string name="property_location">الموقع</string>
+    <string name="property_trashed_on">تاريخ النقل للمهملات</string>
+    <string name="property_modified">تاريخ التعديل</string>
+    <string name="property_accessed">تاريخ الوصول</string>
+    <string name="property_free_space">المساحة الفارغة</string>
+    <string name="property_free_of">%1$s من %2$s</string>
+    <string name="property_size_bytes">%1$s (%2$d بايت)</string>
+    <string name="property_size_items">%1$s، %2$s</string>
+    <string name="property_counting">جارٍ العد…</string>
+
+    <!-- Open with -->
+    <string name="dialog_open_with">فتح “%1$s” باستخدام</string>
+    <string name="dialog_open_with_none">لا يوجد تطبيق يمكنه فتح هذا الملف.</string>
+    <string name="open_with_linux_app">%1$s (Linux، %2$s)</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_replace_title">استبدال “%1$s”؟</string>
+    <string name="conflict_merge_title">دمج المجلد “%1$s”؟</string>
+    <string name="conflict_replace_text">يوجد ملف بهذا الاسم بالفعل في “%1$s”.</string>
+    <string name="conflict_merge_text">يوجد مجلد بهذا الاسم بالفعل في “%1$s”.</string>
+    <string name="conflict_original">الأصلي</string>
+    <string name="conflict_new">استبدال بـ</string>
+    <string name="conflict_apply_to_all">تطبيق على جميع التعارضات</string>
+
+    <!-- Keyboard shortcuts -->
+    <string name="shortcut_next_tab">التبويب التالي</string>
+    <string name="shortcut_tab_number">الانتقال إلى التبويب</string>
+    <string name="shortcut_location">كتابة موقع</string>
+    <string name="shortcut_views">عرض قائمة أو شبكة</string>
+    <string name="shortcut_zoom">تكبير/تصغير</string>
+
+    <!-- Messages -->
+    <string name="message_location_not_found">لم يُعثر على “%1$s”.</string>
+    <string name="message_into_itself">لا يمكن نقل مجلد إلى داخل نفسه.</string>
+    <string name="message_rename_failed">تعذّر إعادة تسمية “%1$s”.</string>
+    <string name="message_new_folder_failed">تعذّر إنشاء المجلد.</string>
+    <string name="message_nothing_to_undo">لا يوجد شيء للتراجع عنه.</string>
+    <string name="message_undo_failed">تعذّر التراجع عن كل شيء.</string>
+    <string name="message_restore_to_open">استعد العنصر لفتحه.</string>
+    <string name="message_no_wallpaper_app">لا يوجد تطبيق يمكنه تعيين الخلفية.</string>
+    <string name="volume_unnamed">وحدة التخزين %1$s</string>
+    <string name="message_ejected">يمكن فصل “%1$s”.</string>
+    <string name="message_unmounted">تم إلغاء تحميل “%1$s”.</string>
+    <string name="message_eject_failed">تعذّر إخراج “%1$s”.</string>
+    <string name="message_mtp_open_failed">تعذّر فتح “%1$s”.</string>
+    <plurals name="message_path_copied">
+        <item quantity="one">تم نسخ %1$d مسار.</item>
+        <item quantity="other">تم نسخ %1$d مسارات.</item>
+    </plurals>
+    <plurals name="message_job_errors">
+        <item quantity="one">فشل %1$d عنصر.</item>
+        <item quantity="other">فشلت %1$d عناصر.</item>
+    </plurals>
+
+    <!-- Operations -->
+    <string name="notification_channel">عمليات الملفات</string>
+    <plurals name="jobs_running">
+        <item quantity="one">%1$d عملية قيد التشغيل</item>
+        <item quantity="other">%1$d عمليات قيد التشغيل</item>
+    </plurals>
+    <string name="job_bytes">%1$s من %2$s</string>
+    <string name="job_items">%1$d من %2$d</string>
+    <plurals name="job_copy">
+        <item quantity="one">جارٍ نسخ %1$d عنصر إلى “%2$s”</item>
+        <item quantity="other">جارٍ نسخ %1$d عناصر إلى “%2$s”</item>
+    </plurals>
+    <plurals name="job_move">
+        <item quantity="one">جارٍ نقل %1$d عنصر إلى “%2$s”</item>
+        <item quantity="other">جارٍ نقل %1$d عناصر إلى “%2$s”</item>
+    </plurals>
+    <plurals name="job_trash">
+        <item quantity="one">جارٍ نقل %1$d عنصر إلى المهملات</item>
+        <item quantity="other">جارٍ نقل %1$d عناصر إلى المهملات</item>
+    </plurals>
+    <plurals name="job_delete">
+        <item quantity="one">جارٍ حذف %1$d عنصر</item>
+        <item quantity="other">جارٍ حذف %1$d عناصر</item>
+    </plurals>
+    <plurals name="job_restore">
+        <item quantity="one">جارٍ استعادة %1$d عنصر</item>
+        <item quantity="other">جارٍ استعادة %1$d عناصر</item>
+    </plurals>
+    <plurals name="job_empty_trash">
+        <item quantity="one">جارٍ إفراغ المهملات</item>
+        <item quantity="other">جارٍ إفراغ المهملات</item>
+    </plurals>
+    <plurals name="job_compress">
+        <item quantity="one">جارٍ ضغط %1$d عنصر في “%2$s”</item>
+        <item quantity="other">جارٍ ضغط %1$d عناصر في “%2$s”</item>
+    </plurals>
+    <plurals name="job_extract">
+        <item quantity="one">جارٍ استخراج “%2$s”</item>
+        <item quantity="other">جارٍ استخراج “%2$s”</item>
+    </plurals>
+    <plurals name="job_import">
+        <item quantity="one">جارٍ نسخ %1$d عنصر إلى “%2$s”</item>
+        <item quantity="other">جارٍ نسخ %1$d عناصر إلى “%2$s”</item>
+    </plurals>
+
+    <!-- All files access -->
+    <string name="access_title">السماح بالوصول إلى ملفاتك</string>
+    <string name="access_text">يحتاج تطبيق الملفات إلى الوصول إلى جميع الملفات لإظهار مجلداتك.</string>
+    <string name="sidebar_places">الأماكن</string>
+    <string name="sidebar_devices">الأجهزة</string>
+    <string name="sidebar_bookmarks">الإشارات المرجعية</string>
+
+    <!-- Network shares -->
+    <string name="sidebar_network">الشبكة</string>
+    <string name="action_connect_to_server">الاتصال بالخادم</string>
+    <string name="action_connect">اتصال</string>
+    <string name="action_disconnect">قطع الاتصال</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_remove">إزالة</string>
+    <string name="action_edit_connection">تعديل الاتصال</string>
+    <string name="action_forget_connection">إزالة الاتصال</string>
+    <string name="action_find_servers">البحث عن خوادم</string>
+    <string name="action_list_exports">عرض المجلدات</string>
+    <string name="dialog_share_new">الاتصال بالخادم</string>
+    <string name="dialog_share_edit">تعديل الاتصال</string>
+    <string name="dialog_share_find">الخوادم على الشبكة</string>
+    <string name="dialog_share_find_empty">جارٍ البحث عن خوادم…</string>
+    <string name="dialog_forget_share">إزالة “%1$s”؟</string>
+    <string name="dialog_forget_share_text">تتم إزالة الاتصال وكلمة المرور المحفوظة له. تبقى الملفات على الخادم في مكانها.</string>
+    <string name="share_protocol_smb">Windows (SMB)</string>
+    <string name="share_protocol_nfs">NFS</string>
+    <string name="share_protocol_sftp">SFTP</string>
+    <string name="share_protocol_ftp">FTP</string>
+    <string name="share_protocol_ftps">FTP مع TLS</string>
+    <string name="share_protocol_webdav">WebDAV</string>
+    <string name="share_protocol_webdavs">WebDAV آمن</string>
+    <string name="share_name">الاسم</string>
+    <string name="share_server">الخادم</string>
+    <string name="share_port">المنفذ</string>
+    <string name="share_folder_smb">مجلد مشترك، على سبيل المثال Documents</string>
+    <string name="share_folder_nfs">مجلد على الخادم، على سبيل المثال /srv/files</string>
+    <string name="share_folder_other">مجلد (اختياري)</string>
+    <string name="share_user">المستخدم</string>
+    <string name="share_password">كلمة المرور</string>
+    <string name="share_password_saved">اتركه فارغاً للاحتفاظ بكلمة المرور المحفوظة.</string>
+    <string name="share_domain">النطاق (اختياري)</string>
+    <string name="share_guest">تسجيل الدخول كضيف</string>
+    <string name="share_auto">الاتصال عند تسجيل الدخول</string>
+    <string name="share_problem_no_name">أدخل اسماً.</string>
+    <string name="share_problem_no_host">أدخل عنوان الخادم.</string>
+    <string name="share_problem_bad_port">المنفذ هو رقم من 1 إلى 65535.</string>
+    <string name="share_problem_no_path">أدخل المجلد المراد الاتصال به.</string>
+    <string name="share_problem_no_user">أدخل اسم المستخدم.</string>
+    <string name="message_share_denied">رفض “%1$s” المستخدم أو كلمة المرور. تحقق منهما وحاول مرة أخرى.</string>
+    <string name="message_share_unreachable">لم يستجب “%1$s”. تحقق من العنوان والشبكة.</string>
+    <string name="message_share_not_found">لم يُعثر على المجلد على “%1$s”. تحقق من اسمه.</string>
+    <string name="message_share_unsupported">هذا النوع من الاتصال غير متوفر على هذا الحاسوب.</string>
+    <string name="message_share_busy">“%1$s” قيد الاستخدام. أغلق ما يستخدمه وحاول مرة أخرى.</string>
+    <string name="message_share_key_changed">لدى “%1$s” هوية مختلفة عن السابق. عدّل الاتصال واحفظه للوثوق به مرة أخرى.</string>
+    <string name="message_share_failed">تعذّر الاتصال بـ “%1$s”.</string>
+    <string name="message_share_local_network">لا يُسمح لتطبيق الملفات بالوصول إلى “%1$s” على الشبكة المحلية. فعّل الأجهزة القريبة لتطبيق الملفات في الإعدادات، ثم حاول مرة أخرى.</string>
+    <string name="notification_channel_shares">المشاركات الشبكية</string>
+    <plurals name="shares_connected">
+        <item quantity="one">%1$d مجلد شبكة أو خزنة مفتوح</item>
+        <item quantity="other">%1$d مجلدات شبكة أو خزنات مفتوحة</item>
+    </plurals>
+    <string name="share_protocol_nextcloud">Nextcloud أو ownCloud</string>
+    <string name="share_protocol_nextclouds">Nextcloud أو ownCloud (آمن)</string>
+    <string name="share_protocol_gdrive">Google Drive</string>
+    <string name="share_web_folder">مجلد الموقع على الخادم (اختياري)</string>
+    <string name="action_sign_in_browser">تسجيل الدخول عبر المتصفح</string>
+    <string name="share_login_waiting">سجّل الدخول في المتصفح. ستستمر هذه النافذة تلقائياً.</string>
+    <string name="share_login_failed">لم يكتمل تسجيل الدخول. تحقق من العنوان وحاول مرة أخرى.</string>
+    <string name="sidebar_offline">بلا اتصال</string>
+    <string name="action_keep_offline">الاحتفاظ بلا اتصال</string>
+    <string name="action_stop_offline">إيقاف الاحتفاظ بلا اتصال</string>
+    <string name="action_sync_now">مزامنة الآن</string>
+    <string name="action_offline_charging">المزامنة أثناء الشحن فقط</string>
+    <string name="offline_waiting">في انتظار المزامنة</string>
+    <string name="offline_syncing">جارٍ المزامنة…</string>
+    <string name="offline_failed">لم تتم مزامنة بعض الملفات</string>
+    <string name="offline_synced">تمت مزامنة %1$s</string>
+    <plurals name="offline_conflicts">
+        <item quantity="one">تم الاحتفاظ بـ %1$d تعارض كنسختين</item>
+        <item quantity="other">تم الاحتفاظ بـ %1$d تعارضات كنسختين</item>
+    </plurals>
+    <string name="message_offline_started">يتم الاحتفاظ بـ “%1$s” على هذا الحاسوب. تتم مزامنته على الشبكات التي لا تفرض حداً للبيانات.</string>
+    <string name="share_protocol_onedrive">OneDrive</string>
+    <string name="share_protocol_dropbox">Dropbox</string>
+    <string name="share_problem_not_signed_in">سجّل الدخول عبر المتصفح أولاً.</string>
+    <string name="action_howto">كيفية الاتصال</string>
+    <string name="action_open_console">فتح وحدة التحكم</string>
+    <string name="action_copy_address">نسخ العنوان</string>
+    <string name="howto_title">كيفية الاتصال</string>
+    <string name="share_client_id">معرّف العميل أو مفتاح التطبيق</string>
+    <string name="share_client_secret">السر السري للعميل</string>
+    <string name="share_problem_no_client">أدخل معرّف العميل. توضح الخطوات في كيفية الاتصال مكان العثور عليه.</string>
+    <string name="howto_gdrive_1">افتح وحدة تحكم Google Cloud وأنشئ مشروعاً. أي اسم يفي بالغرض.</string>
+    <string name="howto_gdrive_2">داخل المشروع، افتح واجهات برمجة التطبيقات والخدمات، ثم المكتبة، وفعّل Google Drive API.</string>
+    <string name="howto_gdrive_3">افتح شاشة موافقة OAuth. اختر خارجي (External)، واملأ اسم التطبيق وبريدك الإلكتروني، وأضف نفسك كمستخدم اختبار.</string>
+    <string name="howto_gdrive_4">على الشاشة نفسها، عيّن حالة النشر إلى قيد الإنتاج (In production). إذا تخطيت هذا، ينهي Google تسجيل الدخول كل 7 أيام. يحذّر Google من أن التطبيق غير مُتحقَّق منه. هذا متوقع لتطبيقك الخاص: اختر متابعة.</string>
+    <string name="howto_gdrive_5">افتح بيانات الاعتماد، وانقر على إنشاء بيانات اعتماد، ثم معرّف عميل OAuth، واختر تطبيق سطح مكتب كنوع.</string>
+    <string name="howto_gdrive_6">انسخ معرّف العميل والسر السري للعميل إلى الملفات، ثم انقر على تسجيل الدخول عبر المتصفح.</string>
+    <string name="howto_onedrive_1">افتح مركز إدارة Microsoft Entra، وانتقل إلى تسجيلات التطبيقات وانقر على تسجيل جديد.</string>
+    <string name="howto_onedrive_2">أعطه اسماً. لأنواع الحسابات المدعومة، اختر أي دليل تنظيمي وحسابات Microsoft الشخصية.</string>
+    <string name="howto_onedrive_3">تحت URI لإعادة التوجيه، اختر تطبيقات الأجهزة المحمولة وسطح المكتب، وأدخل العنوان أدناه وسجّل.</string>
+    <string name="howto_onedrive_4">افتح المصادقة وفعّل السماح بتدفقات العميل العام.</string>
+    <string name="howto_onedrive_5">افتح أذونات API وأضف أذونات Microsoft Graph المفوّضة Files.ReadWrite وoffline_access وUser.Read.</string>
+    <string name="howto_onedrive_6">انسخ معرّف التطبيق (العميل) من صفحة النظرة العامة إلى الملفات وانقر على تسجيل الدخول عبر المتصفح.</string>
+    <string name="howto_dropbox_1">افتح وحدة تحكم تطبيقات Dropbox وانقر على إنشاء تطبيق.</string>
+    <string name="howto_dropbox_2">اختر وصولاً مقيّداً (Scoped access)، ثم Dropbox كاملاً، وأعطِ التطبيق اسماً.</string>
+    <string name="howto_dropbox_3">في تبويب الإعدادات، أضف العنوان أدناه تحت عناوين URI لإعادة التوجيه.</string>
+    <string name="howto_dropbox_4">في تبويب الأذونات، ضع علامة على files.metadata.read وfiles.metadata.write وfiles.content.read وfiles.content.write وaccount_info.read، ثم أرسل.</string>
+    <string name="howto_dropbox_5">انسخ مفتاح التطبيق من تبويب الإعدادات إلى الملفات وانقر على تسجيل الدخول عبر المتصفح.</string>
+    <string name="howto_nextcloud_1">أدخل عنوان خادمك، على سبيل المثال cloud.example.org. اختر النوع الآمن إذا كان يستخدم https.</string>
+    <string name="howto_nextcloud_2">إذا كان الموقع يقع في مجلد على الخادم، مثل example.org/cloud، فأدخل ذلك المجلد في حقلِه.</string>
+    <string name="howto_nextcloud_3">انقر على تسجيل الدخول عبر المتصفح، وسجّل الدخول في صفحة خادمك واسمح لتطبيق الملفات.</string>
+    <string name="howto_nextcloud_4">عُد إلى الملفات. سيُملأ المستخدم وكلمة المرور تلقائياً. انقر على حفظ.</string>
+    <string name="howto_webdav_1">أدخل عنوان خادم WebDAV. اختر النوع الآمن إذا كان يستخدم https.</string>
+    <string name="howto_webdav_2">أدخل المجلد المراد فتحه، أو اتركه فارغاً للمجلد الرئيسي.</string>
+    <string name="howto_webdav_3">أدخل اسم المستخدم وكلمة المرور، ثم انقر على اتصال. إذا كانت الخدمة تستخدم تسجيل الدخول بخطوتين، فاستخدم كلمة مرور تطبيق.</string>
+    <string name="howto_smb_1">أدخل اسم أو عنوان الحاسوب أو NAS الذي يشارك المجلد.</string>
+    <string name="howto_smb_2">أدخل اسم المجلد المشترك، على سبيل المثال Documents.</string>
+    <string name="howto_smb_3">أدخل اسم المستخدم وكلمة المرور، أو اختر ضيف، ثم انقر على اتصال.</string>
+    <string name="howto_nfs_1">أدخل اسم أو عنوان خادم NFS.</string>
+    <string name="howto_nfs_2">انقر على عرض المجلدات لاختيار واحد، أو اكتب المجلد على الخادم، على سبيل المثال /srv/files.</string>
+    <string name="howto_nfs_3">انقر على اتصال. لا يحتوي NFS على كلمة مرور: يقرر الخادم بناءً على عنوان هذا الحاسوب.</string>
+    <string name="howto_sftp_1">أدخل عنوان الخادم. المنفذ هو 22 ما لم يستخدم خادمك منفذاً آخر.</string>
+    <string name="howto_sftp_2">أدخل اسم المستخدم وكلمة المرور.</string>
+    <string name="howto_sftp_3">انقر على اتصال. في المرة الأولى، يتذكر تطبيق الملفات الخادم. إذا تغيّر في أي وقت، يحذّرك التطبيق قبل الاتصال.</string>
+    <string name="howto_ftp_1">أدخل عنوان خادم FTP. اختر FTP مع TLS إذا كان الخادم يدعمه.</string>
+    <string name="howto_ftp_2">أدخل اسم المستخدم وكلمة المرور، أو اختر ضيف.</string>
+    <string name="howto_ftp_3">انقر على اتصال.</string>
+    <string name="action_howto_ids">كيفية الحصول عليها</string>
+    <string name="share_account_none">لا يوجد حساب مسجّل الدخول.</string>
+    <string name="share_account">الحساب: %1$s</string>
+    <!-- Vaults -->
+    <string name="action_new_vault">خزنة جديدة…</string>
+    <string name="action_lock_vault">قفل الخزنة</string>
+    <string name="action_unlock">إلغاء القفل</string>
+    <string name="new_vault_name">خزنة</string>
+    <string name="dialog_new_vault">خزنة جديدة</string>
+    <string name="dialog_new_vault_text">الملفات التي تضعها في خزنة تكون مشفرة ولا تُفتح إلا بكلمة مرورها. بدون كلمة المرور لا يمكن استعادتها.</string>
+    <string name="vault_name">اسم المجلد</string>
+    <string name="vault_password">كلمة المرور</string>
+    <string name="vault_password_again">إعادة كلمة المرور</string>
+    <string name="vault_password_short">استخدم 8 أحرف على الأقل.</string>
+    <string name="vault_password_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="vault_password_wrong">كلمة مرور خاطئة. حاول مرة أخرى.</string>
+    <string name="dialog_unlock_vault">إلغاء قفل %1$s</string>
+    <string name="message_vault_locked">تم قفل الخزنة.</string>
+    <string name="message_vault_name_taken">يستخدم مجلد شبكة هذا الاسم بالفعل. أعد تسمية مجلد الخزنة وحاول مرة أخرى.</string>
+    <string name="message_vault_busy">لا يزال تطبيق يستخدم ملفاً في الخزنة. أغلقه وحاول مرة أخرى.</string>
+    <string name="message_vault_failed">تعذّر فتح الخزنة. حاول مرة أخرى.</string>
+    <!-- Sharing folders on the network (the file server). -->
+    <string name="sidebar_sharing">مشاركة المجلدات على الشبكة</string>
+    <string name="dialog_sharing">المشاركة على الشبكة</string>
+    <string name="sharing_switch">مشاركة المجلدات على الشبكة</string>
+    <string name="sharing_title">مشاركة المجلدات</string>
+    <string name="notification_channel_sharing">مشاركة المجلدات</string>
+    <plurals name="sharing_on">
+        <item quantity="one">تمت مشاركة %1$d مجلد على الشبكة.</item>
+        <item quantity="other">تمت مشاركة %1$d مجلدات على الشبكة.</item>
+    </plurals>
+    <string name="sharing_off">المشاركة متوقفة.</string>
+    <string name="sharing_waiting">تبدأ المشاركة عند الاتصال بشبكة سلكية أو بشبكة Wi-Fi بكلمة مرور.</string>
+    <string name="sharing_paused_public">المشاركة متوقفة مؤقتاً على هذه الشبكة العامة.</string>
+    <string name="sharing_public_warning">هذه الشبكة عامة، لذا تم إيقاف المشاركة مؤقتاً. تُشارك المجلدات فقط على الشبكات السلكية وعلى شبكات Wi-Fi بكلمة مرور.</string>
+    <string name="sharing_nothing">لم تتم مشاركة أي مجلد بعد.</string>
+    <string name="sharing_failed">تعذّر بدء المشاركة. افتح الملفات للتحقق منها.</string>
+    <string name="sharing_unsupported">المشاركة غير متوفرة في هذا الإصدار. حدّث النظام.</string>
+    <string name="sharing_computer_name">اسم الحاسوب</string>
+    <string name="sharing_computer_name_hint">ترى الأجهزة الأخرى هذا الحاسوب بهذا الاسم.</string>
+    <string name="sharing_problem_bad_computer_name">استخدم ما يصل إلى 15 حرفاً أو رقماً أو شرطة.</string>
+    <string name="sharing_address">على الجهاز الآخر، افتح %1$s</string>
+    <string name="sharing_address_or">" أو "</string>
+    <string name="sharing_account">اسم المستخدم وكلمة المرور</string>
+    <string name="sharing_user">اسم المستخدم</string>
+    <string name="sharing_password_saved">توجد كلمة مرور محفوظة. اكتب كلمة مرور جديدة لتغييرها.</string>
+    <string name="action_save_account">حفظ اسم المستخدم وكلمة المرور</string>
+    <string name="sharing_account_saved">تم حفظ اسم المستخدم وكلمة المرور.</string>
+    <string name="sharing_folders">المجلدات المشاركة</string>
+    <string name="sharing_empty">لم تتم مشاركة أي مجلد بعد. انقر بزر الماوس الأيمن على مجلد واختر مشاركة على الشبكة.</string>
+    <string name="sharing_access_guest_short">أي شخص على الشبكة، للقراءة فقط</string>
+    <string name="sharing_access_password_read_only">بكلمة مرور، للقراءة فقط</string>
+    <string name="sharing_access_password_read_write">بكلمة مرور، للقراءة والكتابة</string>
+    <string name="action_share_on_network">مشاركة على الشبكة</string>
+    <string name="action_sharing_options">خيارات المشاركة</string>
+    <string name="action_stop_sharing">إيقاف المشاركة</string>
+    <string name="action_share_folder">مشاركة</string>
+    <string name="action_done">تم</string>
+    <string name="dialog_share_folder">مشاركة على الشبكة</string>
+    <string name="sharing_share_name">الاسم على الشبكة</string>
+    <string name="sharing_access">من يمكنه فتحه</string>
+    <string name="sharing_access_password">الأشخاص الذين يملكون اسم المستخدم وكلمة المرور</string>
+    <string name="sharing_access_guest">أي شخص على هذه الشبكة، للقراءة فقط</string>
+    <string name="sharing_read_only">للقراءة فقط</string>
+    <string name="sharing_account_needed">اختر اسم المستخدم وكلمة المرور اللذين سيكتبهما الأشخاص لفتحه.</string>
+    <string name="sharing_turns_on">تُفعّل المشاركة على الشبكة عند مشاركة هذا المجلد.</string>
+    <string name="sharing_problem_bad_name">استخدم الأحرف والأرقام والمسافات والشرطات والشرطات السفلية في الاسم. لا يمكن أن يبدأ بنقطة.</string>
+    <string name="sharing_problem_no_account">اختر اسم مستخدم وكلمة مرور أولاً.</string>
+    <string name="sharing_problem_bad_user">استخدم الأحرف والأرقام والنقاط والشرطات والشرطات السفلية فقط في اسم المستخدم.</string>
+    <string name="sharing_problem_no_password">أدخل كلمة مرور.</string>
+    <string name="sharing_failed_path">لا يمكن مشاركة هذا المجلد. اختر مجلداً آخر.</string>
+    <string name="sharing_failed_too_many">تمت مشاركة عدد كبير جداً من المجلدات. أوقف مشاركة أحدها أولاً.</string>
+    <string name="sharing_failed_denied">يشارك مستخدم آخر لهذا الحاسوب مجلدات الآن.</string>
+    <string name="sharing_failed_generic">تعذّر الحفظ. حاول مرة أخرى.</string>
+</resources>
