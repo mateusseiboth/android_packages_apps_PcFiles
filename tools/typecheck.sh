@@ -69,7 +69,9 @@ CP=$CP:$INTER/packages/providers/MediaProvider/pdf/framework-v/framework-pdf-v.i
 # ConnectivityManager and the mDNS search (NsdManager) live in the Connectivity module.
 CP=$CP:$INTER/packages/modules/Connectivity/framework/framework-connectivity.impl/android_common_apex31/combined/framework-connectivity.jar
 CP=$CP:$INTER/packages/modules/Connectivity/framework-t/framework-connectivity-t.impl/android_common_apex31/combined/framework-connectivity-t.jar
+# WifiManager (sharing folders: multicast lock, network security) lives in the Wi-Fi module.
+CP=$CP:$INTER/packages/modules/Wifi/framework/framework-wifi.impl/android_common_apex31/combined/framework-wifi.jar
 JAVA_OPTS="-Xmx1536m" nice -n 19 "$TOP/external/kotlinc/bin/kotlinc" -no-reflect -jvm-target 21 \
   -Xplugin="$TOP/external/kotlinc/lib/compose-compiler-plugin.jar" \
-  -cp "$CP" -d "$WORK/out" "$HERE/core/src" "$HERE/src" "$WORK/gen/R.kt"
+  -cp "$CP" -d "$WORK/out" "$HERE/core/src" "$HERE/src" "$TOP/vendor/pc/ui/compose/src" "$WORK/gen/R.kt"
 echo "typecheck: ok"
