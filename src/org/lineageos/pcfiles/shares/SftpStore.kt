@@ -124,6 +124,11 @@ class SftpStore private constructor(private val session: Session, private val ch
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val KEEP_ALIVE_MS = 15_000
 
+        init {
+            // JSch's own ssh-ed25519 check builds a key Android's provider refuses; this one hands it over encoded.
+            JSch.setConfig("ssh-ed25519", SshEd25519Signature::class.java.name)
+        }
+
         fun open(connection: ShareConnection, password: String, repository: ShareRepository): SftpStore {
             val jsch = JSch()
             val saved = repository.hostKey(connection.id)
