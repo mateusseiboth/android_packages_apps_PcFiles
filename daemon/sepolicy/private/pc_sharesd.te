@@ -46,10 +46,13 @@ allow platform_app pc_sharesd:fd use;
 # (core data). Running a vendor program from a core domain is a Treble exception, AOSP's documented one
 # (system_executes_vendor_violators), limited to that binary and its libraries.
 # The binary has a type of its own (pc_ksmbd_exec, device public/file.te): domain.te keeps every coredomain from plain
-# vendor_file. Its libraries (GLib, libintl, libpcre2, libnl) are same_process_hal_file, which every domain loads.
+# vendor_file. Its libraries (GLib, libintl, libpcre2, libnl) are same_process_hal_file: AOSP lets only the domains
+# that load a same-process HAL map them and dontaudits every other domain, so without the rule below the linker found
+# no libglib-2.0.so and ksmbd.control and ksmbd.mountd never started (enforcing VM, cycle 21).
 typeattribute pc_sharesd system_executes_vendor_violators;
 allow pc_sharesd vendor_file:dir r_dir_perms;
 allow pc_sharesd pc_ksmbd_exec:file { rx_file_perms execute_no_trans };
+allow pc_sharesd same_process_hal_file:file { execute getattr map open read };
 allow pc_sharesd pc_smb_data_file:dir create_dir_perms;
 allow pc_sharesd pc_smb_data_file:file create_file_perms;
 allow pc_sharesd pc_smb_run_file:dir create_dir_perms;
