@@ -34,6 +34,21 @@ object NextcloudPaths {
         return "$root/remote.php/dav/files/${user.trim()}${if (inside.isEmpty()) "" else "/$inside"}".trimStart('/')
     }
 
+    /** Where the server answers which user signed in (current-user-principal), with a leading slash. */
+    fun davRoot(webRoot: String): String = "${CloudServers.normalizeWebRoot(webRoot)}/remote.php/dav/"
+
+    /**
+     * The user id in a principal href ("/cloud/remote.php/dav/principals/users/jane/" is "jane"), decoded. The
+     * files live under this id, which may differ from the name the person signs in with (an e-mail address).
+     */
+    fun userIdOf(principalHref: String): String? {
+        val path = runCatching { URI(principalHref.trim()).path }.getOrNull() ?: return null
+        val id = path.substringAfter(USER_PRINCIPALS, "").trim('/')
+        return id.takeIf { it.isNotEmpty() && '/' !in it }
+    }
+
+    private const val USER_PRINCIPALS = "/principals/users/"
+
     /** The URL that starts the login flow (a POST). */
     fun loginStartPath(webRoot: String): String = "${CloudServers.normalizeWebRoot(webRoot)}/index.php/login/v2"
 }

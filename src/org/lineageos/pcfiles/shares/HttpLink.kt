@@ -6,10 +6,14 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.security.cert.CertificateException
 import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import org.lineageos.pcfiles.core.HttpRedirects
+import org.lineageos.pcfiles.core.HttpTarget
 import org.lineageos.pcfiles.core.ShareFailure
 import org.lineageos.pcfiles.core.ShareException
 
@@ -22,15 +26,19 @@ class HttpAnswer(val status: Int, val headers: Map<String, String>, private val 
 
 /**
  * HTTP/1.1 over a plain or TLS socket, one request per connection. WebDAV needs methods (PROPFIND, MKCOL, MOVE)
- * that HttpURLConnection refuses, and bodies that stream from a file.
+ * that HttpURLConnection refuses, and bodies that stream from a file. Redirects on the same host are followed
+ * ([HttpRedirects]); a move to https or another port sticks, so later requests go there directly.
  */
 class HttpLink(
     private val host: String,
-    private val port: Int,
-    private val isSecure: Boolean,
+    port: Int,
+    isSecure: Boolean,
     private val authorization: () -> String?,
 ) {
     constructor(host: String, port: Int, isSecure: Boolean, authorization: String?) : this(host, port, isSecure, { authorization })
+
+    @Volatile private var port = port
+    @Volatile private var isSecure = isSecure
 
     fun request(
         method: String,
@@ -41,11 +49,34 @@ class HttpLink(
         streamLength: Long = 0,
         query: String? = null,
     ): HttpAnswer {
+        var target = HttpTarget(isSecure, host, port, path, query)
+        repeat(HttpRedirects.MAX_FOLLOWED) {
+            val answer = send(method, target, headers, body, stream, streamLength)
+            // A streamed body cannot be sent twice; the first request of a store (a PROPFIND) already moved the link.
+            val location = answer.headers["location"]?.takeIf { HttpRedirects.isRedirect(answer.status) && stream == null }
+            val next = location?.let { HttpRedirects.follow(target, it) } ?: return answer
+            answer.close()
+            isSecure = next.isSecure
+            port = next.port
+            target = next
+        }
+        return send(method, target, headers, body, stream, streamLength)
+    }
+
+    private fun send(
+        method: String,
+        target: HttpTarget,
+        headers: Map<String, String>,
+        body: ByteArray?,
+        stream: InputStream?,
+        streamLength: Long,
+    ): HttpAnswer {
         val socket = open()
         try {
             val length = body?.size?.toLong() ?: streamLength
             val out = socket.getOutputStream()
-            out.write(buildHead(method, path, query, headers, if (body != null || stream != null) length else null).toByteArray(Charsets.UTF_8))
+            val head = buildHead(method, target.path, target.query, headers, if (body != null || stream != null) length else null)
+            out.write(head.toByteArray(Charsets.UTF_8))
             body?.let { out.write(it) }
             stream?.copyTo(out)
             out.flush()
@@ -86,12 +117,18 @@ class HttpLink(
         val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(plain, host, port, true) as SSLSocket
         try {
             tls.startHandshake()
-            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.session)) throw IOException("Wrong host")
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.session)) throw SSLPeerUnverifiedException("Wrong host")
         } catch (error: IOException) {
             tls.close()
-            throw ShareException(ShareFailure.DENIED, cause = error)
+            throw ShareException(failureOfHandshake(error), cause = error)
         }
         return tls
+    }
+
+    /** A certificate that is not trusted or names another host is not a wrong password; other TLS errors just fail. */
+    private fun failureOfHandshake(error: IOException): ShareFailure {
+        val isCertificate = generateSequence<Throwable>(error) { it.cause }.any { it is CertificateException || it is SSLPeerUnverifiedException }
+        return ShareFailure.UNTRUSTED.takeIf { isCertificate } ?: ShareFailure.FAILED
     }
 
     private fun readAnswer(socket: Socket): HttpAnswer {

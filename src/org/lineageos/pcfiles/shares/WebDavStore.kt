@@ -5,18 +5,18 @@ import android.util.Xml
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
-import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import org.lineageos.pcfiles.core.HttpShares
 import org.lineageos.pcfiles.core.Paths
 import org.lineageos.pcfiles.core.RemoteItem
 import org.lineageos.pcfiles.core.ShareConnection
+import org.lineageos.pcfiles.core.ShareCredentials
 import org.lineageos.pcfiles.core.ShareException
 import org.lineageos.pcfiles.core.ShareFailure
-import org.lineageos.pcfiles.core.ShareProtocol
 import org.lineageos.pcfiles.core.ShareStore
 import org.xmlpull.v1.XmlPullParser
 
@@ -75,7 +75,7 @@ class WebDavStore private constructor(private val link: HttpLink, private val ba
         throw when (answer.status) {
             NOT_FOUND -> FileNotFoundException(path)
             UNAUTHORIZED, FORBIDDEN -> ShareException(ShareFailure.DENIED)
-            else -> IOException("HTTP ${answer.status}")
+            else -> ShareException(ShareFailure.FAILED, "HTTP ${answer.status}")
         }
     }
 
@@ -149,16 +149,65 @@ class WebDavStore private constructor(private val link: HttpLink, private val ba
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404
 
+        private const val PRINCIPAL_BODY = "<?xml version=\"1.0\"?><propfind xmlns=\"DAV:\"><prop><current-user-principal/></prop></propfind>"
+        private val PRINCIPAL_FAILURES = mapOf(
+            UNAUTHORIZED to ShareFailure.DENIED,
+            FORBIDDEN to ShareFailure.DENIED,
+            NOT_FOUND to ShareFailure.SITE_NOT_FOUND,
+        )
+
         /** Checks the login and the folder before the share is mounted. */
-        fun open(connection: ShareConnection, password: String): WebDavStore {
-            val isSecure = connection.protocol == ShareProtocol.WEBDAVS
-            val login = "${connection.user}:$password".takeUnless { connection.isGuest || connection.user.isEmpty() }
+        fun open(connection: ShareConnection, password: String): WebDavStore = openOn(linkFor(connection, password), connection.path)
+
+        /** Basic login in UTF-8 (none for a guest), over TLS for the secure kinds and port 443. */
+        fun linkFor(connection: ShareConnection, password: String): HttpLink {
+            val secret = ShareCredentials.stripPastedNewlines(password)
+            val login = "${connection.user}:$secret".takeUnless { connection.isGuest || connection.user.isEmpty() }
             val authorization = login?.let { "Basic " + Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
-            val link = HttpLink(connection.host, connection.effectivePort, isSecure, authorization)
-            val base = "/" + connection.path.trim().trim('/')
+            return HttpLink(connection.host, connection.effectivePort, HttpShares.isSecure(connection), authorization)
+        }
+
+        /** The store on [path] of the server, once the server answered for it. */
+        fun openOn(link: HttpLink, path: String): WebDavStore {
+            val base = "/" + path.trim().trim('/')
             val store = WebDavStore(link, base.trimEnd('/'))
             if (store.stat("/") == null) throw ShareException(ShareFailure.NOT_FOUND)
             return store
+        }
+
+        /**
+         * The href of the signed in user's principal (RFC 5397) at [path]; null when the server does not say.
+         * A wrong login is [ShareFailure.DENIED], no DAV server at [path] is [ShareFailure.SITE_NOT_FOUND].
+         */
+        fun findPrincipal(link: HttpLink, path: String): String? {
+            val headers = mapOf("Depth" to "0", "Content-Type" to "application/xml")
+            link.request("PROPFIND", path, headers, body = PRINCIPAL_BODY.toByteArray()).use { answer ->
+                PRINCIPAL_FAILURES[answer.status]?.let { throw ShareException(it) }
+                if (answer.status !in MULTI_STATUS) return null
+                return parsePrincipal(answer.readBytes())
+            }
+        }
+
+        private fun parsePrincipal(xml: ByteArray): String? {
+            val parser = Xml.newPullParser().apply { setInput(xml.inputStream(), "UTF-8") }
+            var isInPrincipal = false
+            var text = ""
+            var event = parser.eventType
+            while (event != XmlPullParser.END_DOCUMENT) {
+                when (event) {
+                    XmlPullParser.START_TAG -> {
+                        if (parser.name == "current-user-principal") isInPrincipal = true
+                        text = ""
+                    }
+                    XmlPullParser.TEXT -> text += parser.text
+                    XmlPullParser.END_TAG -> {
+                        if (isInPrincipal && parser.name == "href") return text.trim()
+                        if (parser.name == "current-user-principal") isInPrincipal = false
+                    }
+                }
+                event = parser.next()
+            }
+            return null
         }
     }
 }

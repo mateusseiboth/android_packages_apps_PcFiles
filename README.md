@@ -289,12 +289,20 @@ work as for any share. Their icon is a cloud.
 
 | Kind | How it signs in | Store |
 |---|---|---|
-| Nextcloud or ownCloud (also "secure") | **Login flow v2**: "Sign in with the browser" opens the server's page, the person signs in there and the app collects an app password by polling; no password is typed into Files | `NextcloudStore`: WebDAV at `remote.php/dav/files/<user>` through `WebDavStore` |
+| Nextcloud or ownCloud (also "secure") | **Login flow v2**: "Sign in with the browser" opens the server's page, the person signs in there and the app collects an app password by polling; no password is typed into Files | `NextcloudStore`: WebDAV at `<site folder>/remote.php/dav/files/<user id>` through `WebDavStore`; the user id comes from the server's `current-user-principal` (it may differ from the login, for example an e-mail address) |
 | Google Drive | OAuth 2 with PKCE in the browser (redirect `http://127.0.0.1:53682/`) with the person's own Desktop app client (client ID and secret, like rclone) | `DriveStore`: Drive v3 REST, ranges for reads, resumable uploads, Delete goes to Drive's trash |
 | OneDrive | OAuth 2 with PKCE in the browser (redirect `http://localhost:53682/`); the refresh token is saved like a password | `OneDriveStore`: Microsoft Graph, by path, upload sessions, recycle bin |
 | Dropbox | same, with `token_access_type=offline` | `DropboxStore`: API v2, upload sessions, deleted files |
 | Any WebDAV server | the existing WebDAV kinds | `WebDavStore` |
 
+- **Nextcloud form**: Server is the host or IP address, "Folder of the site on the server" is the folder the site
+  lives in (`nextcloud` for `https://host/nextcloud`) and goes before `remote.php`; "Folder" is a folder inside the
+  account. A user and password (or app password) may also be typed instead of the browser sign in.
+- **HTTP** (`HttpLink`, `WebDav.kt` in core): port 443 uses TLS even with the plain kind; redirects on the same host
+  are followed (http to https sticks for later requests, never https to http); trailing newlines of a pasted password
+  are dropped. Errors: 401/403 is a wrong login, 404 at `remote.php/dav` is "no Nextcloud at this address", 404 below
+  it is a missing folder, and a TLS certificate that is not trusted or does not name the address (self-signed, IP
+  address) has its own message instead of a wrong password.
 - **Credentials** go to `ShareVault` (AES-256 GCM key in the Android Keystore), like every share password. For the
   OAuth services the vault entry holds the refresh token and the client secret; the client ID is the connection's
   `domain`. Access tokens stay in memory.

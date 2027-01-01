@@ -99,6 +99,8 @@ private val SHARE_FAILURES: Map<ShareFailure, Int> = mapOf(
     ShareFailure.DENIED to R.string.message_share_denied,
     ShareFailure.UNREACHABLE to R.string.message_share_unreachable,
     ShareFailure.NOT_FOUND to R.string.message_share_not_found,
+    ShareFailure.SITE_NOT_FOUND to R.string.message_share_site_not_found,
+    ShareFailure.UNTRUSTED to R.string.message_share_untrusted,
     ShareFailure.UNSUPPORTED to R.string.message_share_unsupported,
     ShareFailure.BUSY to R.string.message_share_busy,
     ShareFailure.HOST_KEY_CHANGED to R.string.message_share_key_changed,

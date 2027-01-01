@@ -323,6 +323,8 @@
     <string name="message_share_denied">“%1$s” refused the user or the password. Check them and try again.</string>
     <string name="message_share_unreachable">“%1$s” did not answer. Check the address and the network.</string>
     <string name="message_share_not_found">The folder was not found on “%1$s”. Check its name.</string>
+    <string name="message_share_site_not_found">No Nextcloud was found at this address on “%1$s”. Check the folder of the site, for example nextcloud.</string>
+    <string name="message_share_untrusted">“%1$s” has a security certificate this computer does not trust. Give the server a trusted certificate for this address and try again.</string>
     <string name="message_share_unsupported">This kind of connection is not available on this computer.</string>
     <string name="message_share_busy">“%1$s” is in use. Close what is using it and try again.</string>
     <string name="message_share_key_changed">“%1$s” has a different identity than before. Edit the connection and save it to trust it again.</string>
