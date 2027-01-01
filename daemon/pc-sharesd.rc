@@ -14,7 +14,9 @@ service pc_sharesd /system_ext/bin/pc-sharesd
     user root
     # media_rw: /data/media/<user> and its mnt folder (0770 media_rw) without dac_override, which SELinux leaves to a
     # few platform daemons.
-    group root system media_rw
+    # package_info: /data/system/packages.list (0640 system:package_info) gives Files' app id, the only caller
+    # served; root alone needed dac_override for it, which SELinux refuses.
+    group root system media_rw package_info
     # Files of any user connects (its uid is not system's in HSUM); pc-sharesd checks the uid.
     socket pc_sharesd stream 0666 root system
     disabled
