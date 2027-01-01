@@ -219,6 +219,9 @@
         <item quantity="one">%1$d path copied.</item>
         <item quantity="other">%1$d paths copied.</item>
     </plurals>
+    <string name="message_write_no_permission">No permission to write in “%1$s”. Copy to a folder of yours, such as your home folder on that disk.</string>
+    <string name="message_write_read_only">“%1$s” is read only. Copy to another place.</string>
+    <string name="message_write_no_space">Not enough space in “%1$s”. Free some space and try again.</string>
     <plurals name="message_job_errors">
         <item quantity="one">%1$d item failed.</item>
         <item quantity="other">%1$d items failed.</item>
@@ -338,6 +341,15 @@
     <string name="share_login_waiting">Sign in in the browser. This window continues by itself.</string>
     <string name="share_login_failed">The sign in did not finish. Check the address and try again.</string>
     <string name="sidebar_offline">Offline</string>
+    <string name="sidebar_apps">Apps</string>
+    <string name="sidebar_hidden_apps">Show hidden apps</string>
+    <string name="action_hide_from_sidebar">Hide from sidebar</string>
+    <string name="dialog_hidden_apps">Hidden apps</string>
+    <string name="dialog_hidden_apps_text">Click an app to show it in the sidebar again.</string>
+    <string name="message_app_unreachable">“%1$s” is not responding. Try again in a moment.</string>
+    <string name="message_app_denied">“%1$s” did not allow access. Open the app, sign in and try again.</string>
+    <string name="message_app_failed">Could not open “%1$s”.</string>
+    <string name="message_app_busy">“%1$s” is in use. Close the files open from it and try again.</string>
     <string name="action_keep_offline">Keep offline</string>
     <string name="action_stop_offline">Stop keeping offline</string>
     <string name="action_sync_now">Sync now</string>

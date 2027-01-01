@@ -84,6 +84,7 @@ class FileJobs(private val services: FilesServices) {
         scope.launch { keepAliveIfLong(id) }
         scope.launch {
             val outcome = runSafely { work(JobContext(cancel, ProgressListener { report(id, it) }, resolverFor(id, cancel))) }
+            logErrors(kind, outcome)
             cancels.remove(id)
             lastReport.remove(id)
             jobs.update { list -> list.filterNot { it.id == id } }
@@ -113,6 +114,11 @@ class FileJobs(private val services: FilesServices) {
     } catch (error: RuntimeException) {
         Log.e("PcFiles", "Operation failed", error)
         JobOutcome(errors = listOf(TransferError("", TransferFailure.IO, error.message)))
+    }
+
+    /** The screen shows a short reason; the system's own message goes to the log for reports. */
+    private fun logErrors(kind: JobKind, outcome: JobOutcome) {
+        outcome.errors.forEach { Log.w("PcFiles", "$kind failed: ${it.path}: ${it.failure} ${it.detail.orEmpty()}") }
     }
 
     /** Progress comes per buffer; the screen gets it a few times a second. */

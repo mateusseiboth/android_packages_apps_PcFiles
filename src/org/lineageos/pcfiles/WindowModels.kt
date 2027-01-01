@@ -106,6 +106,9 @@ sealed interface FilesDialog {
 
     /** Share the folder [path] on the network, or change [existing], the way it is shared now. */
     data class ShareFolder(val path: String, val existing: ServerShare?) : FilesDialog
+
+    /** Other apps' roots hidden from the sidebar, to show them again. */
+    data object HiddenApps : FilesDialog
 }
 
 /** Where a right click happened. */

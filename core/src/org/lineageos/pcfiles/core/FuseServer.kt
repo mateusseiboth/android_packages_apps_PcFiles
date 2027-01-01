@@ -222,8 +222,8 @@ class FuseServer(
         return out.array()
     }
 
-    private fun buildOpenOut(handle: Long): ByteArray =
-        ByteBuffer.allocate(OPEN_OUT_BYTES).order(ByteOrder.LITTLE_ENDIAN).putLong(handle).putInt(0).putInt(0).array()
+    private fun buildOpenOut(handle: Long, openFlags: Int = 0): ByteArray =
+        ByteBuffer.allocate(OPEN_OUT_BYTES).order(ByteOrder.LITTLE_ENDIAN).putLong(handle).putInt(openFlags).putInt(0).array()
 
     // Folders and names.
 
@@ -312,7 +312,8 @@ class FuseServer(
         if (item.isDirectory) throw FuseError(Errno.EISDIR)
         val isWrite = flags and ACCESS_MODE != O_RDONLY
         val handle = if (isWrite) openSpool(path, truncate = flags and O_TRUNC != 0, isNew = false) else ReadHandle(path)
-        return buildOpenOut(register(handle))
+        val openFlags = FOPEN_DIRECT_IO.takeUnless { isWrite || store.isSizeKnown(path) } ?: 0
+        return buildOpenOut(register(handle), openFlags)
     }
 
     private fun onCreate(request: FuseRequest): ByteArray {
@@ -441,6 +442,7 @@ class FuseServer(
         const val DT_REG = 8
         const val ACCESS_MODE = 3
         const val O_RDONLY = 0
+        const val FOPEN_DIRECT_IO = 1
         const val O_EXCL = 0x80
         const val O_TRUNC = 0x200
         const val RENAME_NOREPLACE = 1

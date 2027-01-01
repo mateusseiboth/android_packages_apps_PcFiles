@@ -29,6 +29,12 @@ interface ShareStore : Closeable {
 
     /** Replaces the file with the content of [source]. */
     fun write(path: String, source: File)
+
+    /**
+     * False while the size of the file is not known (a provider's virtual document before it is exported): the
+     * kernel then reads it to the end instead of stopping at the size it was told.
+     */
+    fun isSizeKnown(path: String): Boolean = true
 }
 
 /** Failures a store reports for the person: what the server said is not shown. */

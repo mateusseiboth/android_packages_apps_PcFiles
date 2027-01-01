@@ -12,6 +12,7 @@ import org.lineageos.pcfiles.core.ShareMounts
 import org.lineageos.pcfiles.core.StorageRoots
 import org.lineageos.pcfiles.core.TrashCans
 import org.lineageos.pcfiles.core.UndoHistory
+import org.lineageos.pcfiles.apps.AppProviders
 import org.lineageos.pcfiles.cloud.OfflineManager
 import org.lineageos.pcfiles.server.ServerManager
 import org.lineageos.pcfiles.shares.ShareManager
@@ -65,6 +66,9 @@ class FilesServices(val app: Application) {
 
     /** Encrypted vault folders; an open one is served at ~/mnt/<name> (README, "Vaults"). */
     val vaults = VaultManager(app, shares, { StorageRoots.primary(roots.value)?.path }, ::onSharesChanged)
+
+    /** Other apps' documents providers (Google Drive, Termux...); an opened root is served at ~/mnt/<name> (README, "Other apps' files"). */
+    val apps = AppProviders(app, shares, { StorageRoots.primary(roots.value)?.path }) { changes.tryEmit(it) }
 
     init {
         storage.watch { roots.value = storage.readRoots() }

@@ -110,6 +110,7 @@ private val DIALOGS: Map<Class<out FilesDialog>, @Composable (FilesViewModel, Fi
     FilesDialog.UnlockVault::class.java to { vm, d -> UnlockVaultDialog(vm, d as FilesDialog.UnlockVault) },
     FilesDialog.Sharing::class.java to { vm, _ -> SharingDialog(vm) },
     FilesDialog.ShareFolder::class.java to { vm, d -> ShareFolderDialog(vm, d as FilesDialog.ShareFolder) },
+    FilesDialog.HiddenApps::class.java to { vm, _ -> HiddenAppsDialog(vm) },
 )
 
 @Composable

@@ -40,6 +40,19 @@ class PlacesTest {
     }
 
     @Test
+    fun appRootsComeAfterTheNetworkWithTheirTitle() {
+        val drive = ProviderRoot("com.google.android.apps.docs.storage", "acc", "doc", "Google Drive", "me@example.org")
+        val share = ShareConnection("s1", ShareProtocol.SFTP, "Server", "10.0.0.2")
+        val places = Places.build(listOf(PRIMARY), Bookmarks.EMPTY, listOf(share), apps = listOf(AppPlace(drive, "$HOME/mnt/Google Drive")))
+        val app = places.last()
+        assertEquals(PlaceKind.APP, app.kind)
+        assertEquals("Google Drive", app.label)
+        assertEquals(drive, app.app)
+        assertEquals(Location.Folder("$HOME/mnt/Google Drive"), app.location)
+        assertEquals(PlaceKind.SHARE, places[places.size - 2].kind)
+    }
+
+    @Test
     fun withoutPrimaryVolumeThereIsNoHome() {
         val places = Places.build(listOf(USB), Bookmarks.EMPTY)
         assertFalse(places.any { it.kind == PlaceKind.HOME })
