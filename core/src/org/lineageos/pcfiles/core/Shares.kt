@@ -165,9 +165,12 @@ object ShareRules {
  * Why a mount did not happen; the screen has one text for each. [LOCAL_NETWORK]: the server is on the local network
  * and the app lacks ACCESS_LOCAL_NETWORK, so Android 17 drops its packets (the connection would only time out).
  * [SITE_NOT_FOUND]: no Nextcloud answers at the address (a wrong folder of the site). [UNTRUSTED]: the server's TLS
- * certificate is not trusted or does not name the address (self-signed, or an IP address).
+ * certificate is not trusted or does not name the address (self-signed, or an IP address). [CERTIFICATE_CHANGED]:
+ * the server shows another certificate than the one the person trusted for it.
  */
-enum class ShareFailure { DENIED, UNREACHABLE, NOT_FOUND, SITE_NOT_FOUND, UNTRUSTED, UNSUPPORTED, BUSY, HOST_KEY_CHANGED, FAILED, LOCAL_NETWORK }
+enum class ShareFailure {
+    DENIED, UNREACHABLE, NOT_FOUND, SITE_NOT_FOUND, UNTRUSTED, CERTIFICATE_CHANGED, UNSUPPORTED, BUSY, HOST_KEY_CHANGED, FAILED, LOCAL_NETWORK,
+}
 
 /**
  * The addresses Android 17 counts as the local network (ACCESS_LOCAL_NETWORK): private IPv4 ranges, link local,
@@ -190,7 +193,8 @@ object LocalNetwork {
 sealed interface ShareResult {
     data object Mounted : ShareResult
 
-    data class Failed(val failure: ShareFailure) : ShareResult
+    /** [certificate]: the server's certificate, when the person can decide to trust it. */
+    data class Failed(val failure: ShareFailure, val certificate: ServerCertificate? = null) : ShareResult
 }
 
 /**

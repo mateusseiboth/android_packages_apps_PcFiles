@@ -208,6 +208,19 @@ media scanner out of the shares.
   the associated data) and only the encrypted text is saved in the preferences. They are handed to `pc-sharesd`
   over its socket for a mount and never written anywhere else. SFTP remembers the server's key the first time and
   refuses a different one before sending the password; editing and saving the connection trusts the new key.
+- **Certificates** (WebDAV secure, Nextcloud, port 443): a certificate the system trusts for the address works as
+  always. One it does not trust (self-signed, or not naming the host or IP address) stops the connection and Files
+  asks: the dialog shows the server and port, the SHA-256 fingerprint, whom the certificate was issued to and its
+  validity dates. Only "Trust" remembers that certificate, by fingerprint, for that server and port
+  (`ShareRepository`, preference `certificates.<id>`, lines `host port fingerprint`), and from then on only it is
+  accepted there besides what the system trusts. A different certificate later stops the connection again with a
+  warning that it changed and asks again; nothing is accepted without the person. The connection form lists the
+  trusted certificates with "Keep the trusted certificate" (unchecked, saving forgets them); changing the server
+  forgets the old server's ones, and removing the connection forgets all. `PinnedTrustManager` (`core/Certificates.kt`)
+  wraps the platform trust manager (system and user CAs, network security config): the system check first, the pin
+  only when the system refuses, and the same for the host name check after the handshake; there is no trust-all.
+  `HttpLink` keeps one TLS setup per port so sessions resume. Without a saved connection (the browser sign in of
+  Nextcloud, Drive, OneDrive, Dropbox) only the system decides.
 - **Mounting** (`pc-sharesd`, `daemon/`): a root service like Disks' `pc-disksd`; init starts it when the boot
   completes and the app starts it with `ctl.start`. It serves only Files' own uid of any user (read from
   `packages.list`, as `pc-disksd` does) and mounts at `/data/media/<uid/100000>/mnt/<name>` with `nosuid,nodev,noexec`
@@ -302,7 +315,7 @@ work as for any share. Their icon is a cloud.
   are followed (http to https sticks for later requests, never https to http); trailing newlines of a pasted password
   are dropped. Errors: 401/403 is a wrong login, 404 at `remote.php/dav` is "no Nextcloud at this address", 404 below
   it is a missing folder, and a TLS certificate that is not trusted or does not name the address (self-signed, IP
-  address) has its own message instead of a wrong password.
+  address) asks whether to trust it (Network shares, "Certificates") instead of reading as a wrong password.
 - **Credentials** go to `ShareVault` (AES-256 GCM key in the Android Keystore), like every share password. For the
   OAuth services the vault entry holds the refresh token and the client secret; the client ID is the connection's
   `domain`. Access tokens stay in memory.
@@ -442,7 +455,8 @@ dragged, only under the user's volumes, through URI grants.
   file system side: `TransferEngine`, `Trash` (`TrashCan`, `TrashCans`, `TrashInfo`), `FileSystem` (lister,
   deleter, stats, search, recent), `ZipArchives`, `Undo`.
 - `core/` network shares: `Shares` (connections, protocols, rules, the pc-sharesd line protocol), `FuseServer`
-  and `ShareStore` (the FUSE protocol over a remote file system), `ShareDiscovery` (NetBIOS names, NFS exports).
+  and `ShareStore` (the FUSE protocol over a remote file system), `ShareDiscovery` (NetBIOS names, NFS exports),
+  `Certificates` (fingerprints, trusted certificates per server and port, `PinnedTrustManager`).
 - `core/` vaults: `Vault` (header, key derivations, names, chunked contents, `VaultStore`, `VaultRules`);
   `MenuLayout` (menu groups to rows with dividers). `src/vault/`: `VaultManager`; `ui/VaultDialogs.kt`.
 - Other apps' files: `core/AppDocuments.kt`; `src/apps/`: `AppProviders`, `ProviderStore`, `ProviderLink`;
@@ -489,8 +503,9 @@ jars of a previous build, and compiles `vendor/pc/ui/compose` along in `out/soon
 - Phones and cameras on USB are browsed in DocumentsUI, not in this app's own tabs.
 - Shares: SMB needs the share's name (shares are not listed from the server); NFS gets the person's uid only
   through the server's own mapping (use `all_squash` or open permissions); SFTP has password and
-  keyboard-interactive login only (no key files); FTPS and WebDAV trust only the system certificates; WebDAV has
-  Basic login only and does not follow redirects; Kerberos is not supported.
+  keyboard-interactive login only (no key files); FTPS trusts only the system certificates (WebDAV and Nextcloud
+  also a certificate the person trusted); the browser sign in of Nextcloud needs a certificate the system trusts
+  (type the user and an app password instead); WebDAV has Basic login only; Kerberos is not supported.
   The SFTP, FTP and WebDAV mounts and the mounts' visibility through MediaProvider's FUSE are not tested on a device.
 - The selection rectangle (mouse) selects among the items on screen; it does not scroll the view. The touch
   drag select does.

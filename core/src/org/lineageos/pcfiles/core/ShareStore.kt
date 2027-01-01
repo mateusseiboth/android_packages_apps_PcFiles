@@ -37,5 +37,13 @@ interface ShareStore : Closeable {
     fun isSizeKnown(path: String): Boolean = true
 }
 
-/** Failures a store reports for the person: what the server said is not shown. */
-class ShareException(val failure: ShareFailure, message: String? = null, cause: Throwable? = null) : IOException(message, cause)
+/**
+ * Failures a store reports for the person: what the server said is not shown. [certificate]: the server's TLS
+ * certificate the person may trust ([ShareFailure.UNTRUSTED] or [ShareFailure.CERTIFICATE_CHANGED]).
+ */
+class ShareException(
+    val failure: ShareFailure,
+    message: String? = null,
+    cause: Throwable? = null,
+    val certificate: ServerCertificate? = null,
+) : IOException(message, cause)

@@ -56,6 +56,8 @@ import org.lineageos.pcfiles.core.ProviderRoot
 import org.lineageos.pcfiles.core.SearchText
 import org.lineageos.pcfiles.core.FoundServer
 import org.lineageos.pcfiles.core.NfsExports
+import org.lineageos.pcfiles.core.CertificatePins
+import org.lineageos.pcfiles.core.ServerCertificate
 import org.lineageos.pcfiles.core.ShareConnection
 import org.lineageos.pcfiles.core.ShareFailure
 import org.lineageos.pcfiles.core.ShareMounts
@@ -101,6 +103,7 @@ private val SHARE_FAILURES: Map<ShareFailure, Int> = mapOf(
     ShareFailure.NOT_FOUND to R.string.message_share_not_found,
     ShareFailure.SITE_NOT_FOUND to R.string.message_share_site_not_found,
     ShareFailure.UNTRUSTED to R.string.message_share_untrusted,
+    ShareFailure.CERTIFICATE_CHANGED to R.string.message_share_certificate_changed,
     ShareFailure.UNSUPPORTED to R.string.message_share_unsupported,
     ShareFailure.BUSY to R.string.message_share_busy,
     ShareFailure.HOST_KEY_CHANGED to R.string.message_share_key_changed,
@@ -975,11 +978,22 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun checkShare(draft: ShareConnection): ShareProblem? = ShareRules.check(draft, shareConnections)
 
-    /** [password] null keeps the saved one. */
-    fun saveShare(connection: ShareConnection, password: String?, connectNow: Boolean) {
+    /** [password] null keeps the saved one; [forgetCertificates] drops the certificates the person trusted. */
+    fun saveShare(connection: ShareConnection, password: String?, connectNow: Boolean, forgetCertificates: Boolean = false) {
         dialog = null
-        services.shares.repository.save(connection, password)
+        services.shares.repository.save(connection, password, forgetCertificates)
         if (connectNow) openShare(connection)
+    }
+
+    /** The certificates trusted for a saved connection, for the connection form. */
+    fun shareCertificates(connection: ShareConnection): CertificatePins = services.shares.repository.certificatePins(connection.id)
+
+    /** The person accepted the certificate: only this one is trusted for that server and port, then it connects again. */
+    fun trustCertificate(request: FilesDialog.TrustCertificate) {
+        dialog = null
+        services.shares.repository.trustCertificate(request.connection.id, request.certificate)
+        if (request.openAfter) return openShare(request.connection)
+        connectShare(request.connection)
     }
 
     fun requestForgetShare(connection: ShareConnection) {
@@ -1058,7 +1072,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         if (connection.id in services.shares.mounted.value) return show()
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { services.shares.connect(connection) }
-            if (result == ShareResult.Mounted) show() else reportShare(result, connection)
+            if (result == ShareResult.Mounted) show() else reportShare(result, connection, openAfter = true)
         }
     }
 
@@ -1077,9 +1091,15 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun reportShare(result: ShareResult, connection: ShareConnection) {
-        val failure = (result as? ShareResult.Failed)?.failure ?: return
-        message(SHARE_FAILURES.getValue(failure), connection.name)
+    /** A certificate the person can trust is a question, not a message. */
+    private fun reportShare(result: ShareResult, connection: ShareConnection, openAfter: Boolean = false) {
+        val failed = result as? ShareResult.Failed ?: return
+        failed.certificate?.let { return askTrust(connection, it, failed.failure, openAfter) }
+        message(SHARE_FAILURES.getValue(failed.failure), connection.name)
+    }
+
+    private fun askTrust(connection: ShareConnection, certificate: ServerCertificate, failure: ShareFailure, openAfter: Boolean) {
+        dialog = FilesDialog.TrustCertificate(connection, certificate, failure == ShareFailure.CERTIFICATE_CHANGED, openAfter)
     }
 
     fun startFindingServers() {

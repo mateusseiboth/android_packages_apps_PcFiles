@@ -106,6 +106,7 @@ private val DIALOGS: Map<Class<out FilesDialog>, @Composable (FilesViewModel, Fi
     FilesDialog.ShareEditor::class.java to { vm, d -> ShareEditorDialog(vm, d as FilesDialog.ShareEditor) },
     FilesDialog.ShareFinder::class.java to { vm, d -> ShareFinderDialog(vm, d as FilesDialog.ShareFinder) },
     FilesDialog.ConfirmForgetShare::class.java to { vm, d -> ConfirmForgetShareDialog(vm, d as FilesDialog.ConfirmForgetShare) },
+    FilesDialog.TrustCertificate::class.java to { vm, d -> TrustCertificateDialog(vm, d as FilesDialog.TrustCertificate) },
     FilesDialog.NewVault::class.java to { vm, d -> NewVaultDialog(vm, d as FilesDialog.NewVault) },
     FilesDialog.UnlockVault::class.java to { vm, d -> UnlockVaultDialog(vm, d as FilesDialog.UnlockVault) },
     FilesDialog.Sharing::class.java to { vm, _ -> SharingDialog(vm) },

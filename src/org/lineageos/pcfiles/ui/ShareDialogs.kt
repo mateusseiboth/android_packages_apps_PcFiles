@@ -15,8 +15,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +49,7 @@ import org.lineageos.pcfiles.FilesViewModel
 import org.lineageos.pcfiles.R
 import org.lineageos.pcfiles.cloud.CloudLoginState
 import org.lineageos.pcfiles.shares.OAuthProvider
+import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.CloudServer
 import org.lineageos.pcfiles.core.CloudServers
 import org.lineageos.pcfiles.core.FoundServer
@@ -96,6 +102,7 @@ private class ShareForm(start: ShareConnection?) {
     var domain by mutableStateOf(start?.domain.orEmpty())
     var isGuest by mutableStateOf(start?.isGuest ?: false)
     var autoConnect by mutableStateOf(start?.autoConnect ?: false)
+    var forgetCertificates by mutableStateOf(false)
 
     fun toConnection(id: String) = ShareConnection(
         id = id, protocol = protocol, name = name.trim(), host = protocol.fixedHost ?: host.trim(), port = port.trim().toIntOrNull() ?: if (port.isBlank()) 0 else -1,
@@ -123,7 +130,7 @@ fun ShareEditorDialog(vm: FilesViewModel, dialog: FilesDialog.ShareEditor) {
         val saved = password.takeIf { form.protocol.hasPassword }
         // OneDrive, Dropbox and Drive keep the refresh token and the client secret in one vault entry.
         val packed = if (form.protocol.isOAuth && !saved.isNullOrEmpty()) OAuthProvider.pack(saved, form.secret.trim()) else saved
-        vm.saveShare(connection, packed, connectNow)
+        vm.saveShare(connection, packed, connectNow, form.forgetCertificates)
     }
     DialogFrame(
         icon = Icons.Filled.Dns,
@@ -148,6 +155,7 @@ fun ShareEditorDialog(vm: FilesViewModel, dialog: FilesDialog.ShareEditor) {
                     else -> ServerFields(vm, form, connection, existing, hasSavedPassword, isSignedIn)
                 }
                 CheckRow(R.string.share_auto, form.autoConnect) { form.autoConnect = it }
+                existing?.let { TrustedCertificates(remember(it) { vm.shareCertificates(it) }, form) }
                 problem?.takeIf { isChecked }?.let { Text(stringResource(PROBLEM_TEXTS.getValue(it)), color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -159,6 +167,66 @@ fun ShareEditorDialog(vm: FilesViewModel, dialog: FilesDialog.ShareEditor) {
             }
         },
     )
+}
+
+/** The certificates the person trusted for this server; unchecked, saving forgets them and the next connection asks again. */
+@Composable
+private fun TrustedCertificates(pins: CertificatePins, form: ShareForm) {
+    if (pins.all.isEmpty()) return
+    CheckRow(R.string.share_certificate_keep, !form.forgetCertificates) { form.forgetCertificates = !it }
+    pins.all.values.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
+}
+
+/** The question for a certificate seen for the first time, and the warning for one that changed. */
+private class TrustLook(val icon: ImageVector, val accent: Accent, val title: Int, val text: Int, val confirm: Int)
+
+private val TRUST_LOOKS: Map<Boolean, TrustLook> = mapOf(
+    false to TrustLook(
+        Icons.Filled.Lock, Accent.PRIMARY, R.string.dialog_certificate_new, R.string.dialog_certificate_new_text, R.string.action_trust,
+    ),
+    true to TrustLook(
+        Icons.Filled.Warning, Accent.ERROR, R.string.dialog_certificate_changed, R.string.dialog_certificate_changed_text, R.string.action_trust_new,
+    ),
+)
+
+/** The server's certificate: where it came from, its SHA-256 fingerprint, whom it names and when it is valid. */
+@Composable
+fun TrustCertificateDialog(vm: FilesViewModel, dialog: FilesDialog.TrustCertificate) {
+    val look = TRUST_LOOKS.getValue(dialog.isChanged)
+    val certificate = dialog.certificate
+    val locale = currentLocale()
+    val rows = listOf(
+        R.string.certificate_server to certificate.address,
+        R.string.certificate_fingerprint to certificate.fingerprint,
+        R.string.certificate_subject to certificate.subject,
+        R.string.certificate_valid_from to formatFullDate(certificate.validFrom, locale),
+        R.string.certificate_valid_until to formatFullDate(certificate.validUntil, locale),
+    )
+    DialogFrame(
+        icon = look.icon,
+        accent = look.accent,
+        onDismissRequest = { vm.dialog = null },
+        title = { Text(stringResource(look.title, dialog.connection.name)) },
+        text = {
+            Column(Modifier.desktopVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(look.text))
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rows.forEach { (label, value) -> CertificateRow(label, value) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.trustCertificate(dialog) }) { Text(stringResource(look.confirm)) } },
+        dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** A label over its value; the fingerprint in a fixed width font, so it is easy to compare. */
+@Composable
+private fun CertificateRow(label: Int, value: String) {
+    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace.takeIf { label == R.string.certificate_fingerprint })
 }
 
 /** The fields of a server: address, port, folder, and the login of the kinds that have one. */

@@ -1,5 +1,6 @@
 package org.lineageos.pcfiles.shares
 
+import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.ShareConnection
 import org.lineageos.pcfiles.core.ShareProtocol
 import org.lineageos.pcfiles.core.ShareStore
@@ -10,14 +11,18 @@ object ShareStores {
         ShareProtocol.SFTP to { connection, password, repository -> SftpStore.open(connection, password, repository) },
         ShareProtocol.FTP to { connection, password, _ -> FtpStore.open(connection, password) },
         ShareProtocol.FTPS to { connection, password, _ -> FtpStore.open(connection, password) },
-        ShareProtocol.WEBDAV to { connection, password, _ -> WebDavStore.open(connection, password) },
-        ShareProtocol.WEBDAVS to { connection, password, _ -> WebDavStore.open(connection, password) },
-        ShareProtocol.NEXTCLOUD to { connection, password, _ -> NextcloudStore.open(connection, password) },
-        ShareProtocol.NEXTCLOUDS to { connection, password, _ -> NextcloudStore.open(connection, password) },
+        ShareProtocol.WEBDAV to withPins(WebDavStore::open),
+        ShareProtocol.WEBDAVS to withPins(WebDavStore::open),
+        ShareProtocol.NEXTCLOUD to withPins(NextcloudStore::open),
+        ShareProtocol.NEXTCLOUDS to withPins(NextcloudStore::open),
         ShareProtocol.ONEDRIVE to { connection, password, repository -> OneDriveStore.open(oauthTokens(OAuthProvider.ONEDRIVE, connection, password, repository)) },
         ShareProtocol.DROPBOX to { connection, password, repository -> DropboxStore.open(oauthTokens(OAuthProvider.DROPBOX, connection, password, repository)) },
         ShareProtocol.GOOGLEDRIVE to { connection, password, repository -> DriveStore.open(oauthTokens(OAuthProvider.GOOGLE, connection, password, repository)) },
     )
+
+    /** WebDAV and Nextcloud also accept the certificates the person trusted for the connection. */
+    private fun withPins(open: (ShareConnection, String, CertificatePins) -> ShareStore): (ShareConnection, String, ShareRepository) -> ShareStore =
+        { connection, password, repository -> open(connection, password, repository.certificatePins(connection.id)) }
 
     /** The saved password holds the refresh token and the client secret; the client id is the connection's [ShareConnection.domain]. */
     private fun oauthTokens(provider: OAuthProvider, connection: ShareConnection, packed: String, repository: ShareRepository): OAuthTokens {

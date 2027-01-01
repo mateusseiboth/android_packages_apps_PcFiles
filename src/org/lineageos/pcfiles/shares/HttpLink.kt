@@ -6,14 +6,24 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.security.KeyStore
 import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
+import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.HttpRedirects
 import org.lineageos.pcfiles.core.HttpTarget
+import org.lineageos.pcfiles.core.PinnedTrustManager
+import org.lineageos.pcfiles.core.UntrustedCertificateException
 import org.lineageos.pcfiles.core.ShareFailure
 import org.lineageos.pcfiles.core.ShareException
 
@@ -28,14 +38,24 @@ class HttpAnswer(val status: Int, val headers: Map<String, String>, private val 
  * HTTP/1.1 over a plain or TLS socket, one request per connection. WebDAV needs methods (PROPFIND, MKCOL, MOVE)
  * that HttpURLConnection refuses, and bodies that stream from a file. Redirects on the same host are followed
  * ([HttpRedirects]); a move to https or another port sticks, so later requests go there directly.
+ *
+ * TLS: with [pins] (the certificates the person trusted for this connection) a certificate the system refuses, or one
+ * that does not name the host, is accepted only when its fingerprint is pinned for the host and port
+ * ([PinnedTrustManager]); otherwise the failure carries the certificate so the person can decide. Without [pins]
+ * only the system decides.
  */
 class HttpLink(
     private val host: String,
     port: Int,
     isSecure: Boolean,
+    private val pins: CertificatePins? = null,
     private val authorization: () -> String?,
 ) {
-    constructor(host: String, port: Int, isSecure: Boolean, authorization: String?) : this(host, port, isSecure, { authorization })
+    constructor(host: String, port: Int, isSecure: Boolean, authorization: String?, pins: CertificatePins? = null) :
+        this(host, port, isSecure, pins, { authorization })
+
+    /** One TLS setup per port, so sessions are resumed between the requests of a store. */
+    private val pinnedTls = ConcurrentHashMap<Int, Pair<PinnedTrustManager, SSLSocketFactory>>()
 
     @Volatile private var port = port
     @Volatile private var isSecure = isSecure
@@ -114,22 +134,52 @@ class HttpLink(
             throw ShareException(ShareFailure.UNREACHABLE, cause = error)
         }
         if (!isSecure) return plain
-        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(plain, host, port, true) as SSLSocket
+        val trust = pins?.let { pinnedTlsFor(port) }
+        val factory = trust?.second ?: SSLSocketFactory.getDefault() as SSLSocketFactory
+        val tls = factory.createSocket(plain, host, port, true) as SSLSocket
         try {
             tls.startHandshake()
-            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.session)) throw SSLPeerUnverifiedException("Wrong host")
+            checkHostName(tls, trust?.first)
         } catch (error: IOException) {
             tls.close()
-            throw ShareException(failureOfHandshake(error), cause = error)
+            throw failureOfHandshake(error, trust?.first)
+        } catch (error: CertificateException) {
+            tls.close()
+            throw failureOfHandshake(error, trust?.first)
         }
         return tls
     }
 
-    /** A certificate that is not trusted or names another host is not a wrong password; other TLS errors just fail. */
-    private fun failureOfHandshake(error: IOException): ShareFailure {
-        val isCertificate = generateSequence<Throwable>(error) { it.cause }.any { it is CertificateException || it is SSLPeerUnverifiedException }
-        return ShareFailure.UNTRUSTED.takeIf { isCertificate } ?: ShareFailure.FAILED
+    private fun pinnedTlsFor(port: Int) = pinnedTls.getOrPut(port) {
+        val trust = PinnedTrustManager(systemTrust, host, port, pins?.pinFor(host, port))
+        trust to SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory
     }
+
+    /** The system's host name check; with pins, a certificate that does not name the host may still be the pinned one. */
+    private fun checkHostName(tls: SSLSocket, trust: PinnedTrustManager?) {
+        val isNamed = HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.session)
+        if (trust == null) {
+            if (!isNamed) throw SSLPeerUnverifiedException("Wrong host")
+            return
+        }
+        trust.checkNamed(tls.session.peerCertificates.filterIsInstance<X509Certificate>().toTypedArray(), isNamed)
+    }
+
+    /**
+     * A certificate that is not trusted or names another host is not a wrong password: with pins it comes with the
+     * certificate for the person to check (changed when another one was trusted). Other TLS errors just fail.
+     */
+    private fun failureOfHandshake(error: Exception, trust: PinnedTrustManager?): ShareException {
+        val causes = generateSequence<Throwable>(error) { it.cause }
+        // The TLS stack may not keep the trust manager's exception as a cause; the trust manager kept it too.
+        val isHandshake = causes.any { it is SSLHandshakeException || it is CertificateException }
+        val untrusted = causes.filterIsInstance<UntrustedCertificateException>().firstOrNull() ?: trust?.rejection?.takeIf { isHandshake }
+        untrusted?.let { return ShareException(failureOf(it), cause = error, certificate = it.certificate) }
+        val isCertificate = causes.any { it is CertificateException || it is SSLPeerUnverifiedException }
+        return ShareException(ShareFailure.UNTRUSTED.takeIf { isCertificate } ?: ShareFailure.FAILED, cause = error)
+    }
+
+    private fun failureOf(untrusted: UntrustedCertificateException): ShareFailure = UNTRUSTED_FAILURES.getValue(untrusted.isChanged)
 
     private fun readAnswer(socket: Socket): HttpAnswer {
         val input = socket.getInputStream().buffered()
@@ -197,6 +247,15 @@ class HttpLink(
     }
 
     private companion object {
+        /** The platform's own trust (system and user certificates, the network security config), checked first. */
+        val systemTrust: X509TrustManager by lazy {
+            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(null as KeyStore?) }
+                .trustManagers.filterIsInstance<X509TrustManager>().first()
+        }
+
+        /** By [UntrustedCertificateException.isChanged]. */
+        val UNTRUSTED_FAILURES = mapOf(false to ShareFailure.UNTRUSTED, true to ShareFailure.CERTIFICATE_CHANGED)
+
         const val TIMEOUT_MS = 20_000
         const val HTTP_PORT = 80
         const val HTTPS_PORT = 443

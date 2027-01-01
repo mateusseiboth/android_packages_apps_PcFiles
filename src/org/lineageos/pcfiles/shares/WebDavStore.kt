@@ -10,6 +10,7 @@ import java.net.URLDecoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.HttpShares
 import org.lineageos.pcfiles.core.Paths
 import org.lineageos.pcfiles.core.RemoteItem
@@ -157,14 +158,18 @@ class WebDavStore private constructor(private val link: HttpLink, private val ba
         )
 
         /** Checks the login and the folder before the share is mounted. */
-        fun open(connection: ShareConnection, password: String): WebDavStore = openOn(linkFor(connection, password), connection.path)
+        fun open(connection: ShareConnection, password: String, pins: CertificatePins): WebDavStore =
+            openOn(linkFor(connection, password, pins), connection.path)
 
-        /** Basic login in UTF-8 (none for a guest), over TLS for the secure kinds and port 443. */
-        fun linkFor(connection: ShareConnection, password: String): HttpLink {
+        /**
+         * Basic login in UTF-8 (none for a guest), over TLS for the secure kinds and port 443. [pins]: the
+         * certificates the person trusted for this connection (see [HttpLink]).
+         */
+        fun linkFor(connection: ShareConnection, password: String, pins: CertificatePins): HttpLink {
             val secret = ShareCredentials.stripPastedNewlines(password)
             val login = "${connection.user}:$secret".takeUnless { connection.isGuest || connection.user.isEmpty() }
             val authorization = login?.let { "Basic " + Base64.encodeToString(it.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
-            return HttpLink(connection.host, connection.effectivePort, HttpShares.isSecure(connection), authorization)
+            return HttpLink(connection.host, connection.effectivePort, HttpShares.isSecure(connection), authorization, pins)
         }
 
         /** The store on [path] of the server, once the server answered for it. */
