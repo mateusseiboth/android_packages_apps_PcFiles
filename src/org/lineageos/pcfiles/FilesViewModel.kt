@@ -109,6 +109,7 @@ private val SHARE_FAILURES: Map<ShareFailure, Int> = mapOf(
     ShareFailure.HOST_KEY_CHANGED to R.string.message_share_key_changed,
     ShareFailure.FAILED to R.string.message_share_failed,
     ShareFailure.LOCAL_NETWORK to R.string.message_share_local_network,
+    ShareFailure.NEEDS_HTTPS to R.string.message_share_needs_https,
 )
 
 /** What the person reads when another app's root does not open; each text names it. */

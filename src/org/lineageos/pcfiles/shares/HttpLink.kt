@@ -1,9 +1,12 @@
 package org.lineageos.pcfiles.shares
 
+import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.KeyStore
@@ -22,6 +25,7 @@ import javax.net.ssl.X509TrustManager
 import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.HttpRedirects
 import org.lineageos.pcfiles.core.HttpTarget
+import org.lineageos.pcfiles.core.HttpsRefusals
 import org.lineageos.pcfiles.core.PinnedTrustManager
 import org.lineageos.pcfiles.core.UntrustedCertificateException
 import org.lineageos.pcfiles.core.ShareFailure
@@ -100,7 +104,7 @@ class HttpLink(
             body?.let { out.write(it) }
             stream?.copyTo(out)
             out.flush()
-            return readAnswer(socket)
+            return readAnswer(socket, target.isSecure)
         } catch (error: IOException) {
             socket.close()
             throw error
@@ -181,8 +185,10 @@ class HttpLink(
 
     private fun failureOf(untrusted: UntrustedCertificateException): ShareFailure = UNTRUSTED_FAILURES.getValue(untrusted.isChanged)
 
-    private fun readAnswer(socket: Socket): HttpAnswer {
+    /** Plain HTTP answered by a port that only speaks TLS is [ShareFailure.NEEDS_HTTPS], not a vague failure. */
+    private fun readAnswer(socket: Socket, isSecure: Boolean): HttpAnswer {
         val input = socket.getInputStream().buffered()
+        if (!isSecure) requireNotTls(input)
         val status = readLine(input).split(' ').getOrNull(1)?.toIntOrNull() ?: throw IOException("Not an HTTP answer")
         val headers = generateSequence { readLine(input).takeIf { it.isNotEmpty() } }
             .associate { it.substringBefore(':').lowercase(Locale.ROOT) to it.substringAfter(':').trim() }
@@ -191,7 +197,22 @@ class HttpLink(
             headers["content-length"] != null -> LimitedInput(input, headers.getValue("content-length").toLong())
             else -> input
         }
-        return HttpAnswer(status, headers, socket, body)
+        return HttpAnswer(status, headers, socket, body.takeIf { isSecure } ?: requireNotRefused(status, body))
+    }
+
+    private fun requireNotTls(input: BufferedInputStream) {
+        input.mark(HttpsRefusals.HEAD_PEEK)
+        val head = input.readNBytesCompat(HttpsRefusals.HEAD_PEEK)
+        input.reset()
+        if (HttpsRefusals.isTlsRecord(head)) throw ShareException(ShareFailure.NEEDS_HTTPS)
+    }
+
+    /** Only a 400 is read ahead; the bytes read go back in front of the rest of the body. */
+    private fun requireNotRefused(status: Int, body: InputStream): InputStream {
+        if (status != BAD_REQUEST) return body
+        val start = body.readNBytesCompat(HttpsRefusals.BODY_PEEK)
+        if (HttpsRefusals.isRefusal(status, start.toString(Charsets.UTF_8))) throw ShareException(ShareFailure.NEEDS_HTTPS)
+        return SequenceInputStream(ByteArrayInputStream(start), body)
     }
 
     private fun readLine(input: InputStream): String {
@@ -260,5 +281,6 @@ class HttpLink(
         const val HTTP_PORT = 80
         const val HTTPS_PORT = 443
         const val CHUNK_RADIX = 16
+        const val BAD_REQUEST = 400
     }
 }

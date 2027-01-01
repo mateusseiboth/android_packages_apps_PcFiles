@@ -142,3 +142,132 @@ class ShareCredentialsTest {
         assertEquals("pässwörd", ShareCredentials.stripPastedNewlines("pässwörd\n"))
     }
 }
+
+class HttpKindsTest {
+    @Test
+    fun webDavHttpsIsTheSecureTwinOfWebDav() {
+        assertEquals(ShareProtocol.WEBDAVS, HttpShares.kindFor(ShareProtocol.WEBDAV, isSecure = true))
+        assertEquals(ShareProtocol.WEBDAV, HttpShares.kindFor(ShareProtocol.WEBDAVS, isSecure = false))
+        assertEquals(ShareProtocol.WEBDAVS, HttpShares.kindFor(ShareProtocol.WEBDAVS, isSecure = true))
+    }
+
+    @Test
+    fun nextcloudHasItsSecureTwinToo() {
+        assertEquals(ShareProtocol.NEXTCLOUDS, HttpShares.kindFor(ShareProtocol.NEXTCLOUD, isSecure = true))
+        assertEquals(ShareProtocol.NEXTCLOUD, HttpShares.kindFor(ShareProtocol.NEXTCLOUDS, isSecure = false))
+    }
+
+    @Test
+    fun otherKindsHaveNoHttpTwin() {
+        listOf(ShareProtocol.SMB, ShareProtocol.SFTP, ShareProtocol.FTP, ShareProtocol.FTPS, ShareProtocol.DROPBOX).forEach {
+            assertNull("$it", HttpShares.kindFor(it, isSecure = true))
+        }
+    }
+
+    @Test
+    fun webDavHttpsUsesTlsOnAnyPort() {
+        listOf(0, 443, 8443, 9443).forEach { port ->
+            assertTrue("$port", HttpShares.isSecure(ShareConnection("id", ShareProtocol.WEBDAVS, "Home", "nas.local", port)))
+        }
+        assertEquals(443, ShareProtocol.WEBDAVS.defaultPort)
+    }
+
+    @Test
+    fun webDavHttpsIsSavedAndReadBack() {
+        val saved = listOf(ShareConnection("id", ShareProtocol.WEBDAVS, "Home", "nas.local", 8443, "/dav", "jane"))
+        assertEquals(saved, ShareStorage.parse(ShareStorage.encode(saved)))
+    }
+}
+
+class ServerAddressesTest {
+    private fun form(protocol: ShareProtocol, host: String, port: Int = 0, path: String = "", domain: String = "") =
+        ShareConnection("id", protocol, "Home", host, port, path, "jane", domain)
+
+    @Test
+    fun httpsUrlFillsHostPortAndFolderAndPicksTheHttpsKind() {
+        val typed = form(ShareProtocol.WEBDAV, "https://nas.local:8443/dav/files")
+        assertEquals(form(ShareProtocol.WEBDAVS, "nas.local", 8443, "/dav/files"), ServerAddresses.applyTo(typed))
+    }
+
+    @Test
+    fun httpUrlPicksThePlainKind() {
+        val typed = form(ShareProtocol.WEBDAVS, "http://10.0.0.5:8080/")
+        assertEquals(form(ShareProtocol.WEBDAV, "10.0.0.5", 8080), ServerAddresses.applyTo(typed))
+    }
+
+    @Test
+    fun urlWithoutPortOrFolderKeepsWhatTheFormHas() {
+        val typed = form(ShareProtocol.WEBDAV, "HTTPS://nas.local", port = 9443, path = "/photos")
+        assertEquals(form(ShareProtocol.WEBDAVS, "nas.local", 9443, "/photos"), ServerAddresses.applyTo(typed))
+    }
+
+    @Test
+    fun davSchemesOfOtherFileManagersWorkToo() {
+        assertEquals(ShareProtocol.WEBDAVS, ServerAddresses.applyTo(form(ShareProtocol.WEBDAV, "davs://nas.local:9443")).protocol)
+        assertEquals(ShareProtocol.WEBDAV, ServerAddresses.applyTo(form(ShareProtocol.WEBDAVS, "dav://nas.local")).protocol)
+    }
+
+    @Test
+    fun nextcloudFolderIsTheSiteFolder() {
+        val typed = form(ShareProtocol.NEXTCLOUD, "https://example.org:8443/cloud/", path = "/Photos")
+        assertEquals(form(ShareProtocol.NEXTCLOUDS, "example.org", 8443, "/Photos", "/cloud"), ServerAddresses.applyTo(typed))
+    }
+
+    @Test
+    fun spacesAroundTheUrlAreIgnored() {
+        assertEquals("nas.local", ServerAddresses.applyTo(form(ShareProtocol.WEBDAV, "  https://nas.local:8443/ ")).host)
+    }
+
+    @Test
+    fun plainAddressStaysAsItIs() {
+        listOf("nas.local", "10.0.0.5", "fd00::5").forEach { host ->
+            val typed = form(ShareProtocol.WEBDAV, host)
+            assertEquals(host, typed, ServerAddresses.applyTo(typed))
+        }
+    }
+
+    @Test
+    fun brokenOrForeignUrlStaysAsItIs() {
+        listOf(form(ShareProtocol.WEBDAV, "https://"), form(ShareProtocol.WEBDAV, "ftp://nas.local"), form(ShareProtocol.WEBDAV, "https://[bad"))
+            .forEach { assertEquals(it.host, it, ServerAddresses.applyTo(it)) }
+    }
+
+    @Test
+    fun kindsWithoutHttpAreLeftAlone() {
+        val typed = form(ShareProtocol.SFTP, "https://nas.local:8443/")
+        assertEquals(typed, ServerAddresses.applyTo(typed))
+    }
+}
+
+class HttpsRefusalsTest {
+    @Test
+    fun nginxAnswerToPlainHttpOnItsHttpsPortIsARefusal() {
+        val body = "<html><head><title>400 The plain HTTP request was sent to HTTPS port</title></head></html>"
+        assertTrue(HttpsRefusals.isRefusal(400, body))
+    }
+
+    @Test
+    fun apacheAndGoServersSayItTheirWay() {
+        assertTrue(HttpsRefusals.isRefusal(400, "You're speaking plain HTTP to an SSL-enabled server port."))
+        assertTrue(HttpsRefusals.isRefusal(400, "Client sent an HTTP request to an HTTPS server.\n"))
+    }
+
+    @Test
+    fun otherBadRequestsAndStatusesAreNot() {
+        assertFalse(HttpsRefusals.isRefusal(400, "Bad Request"))
+        assertFalse(HttpsRefusals.isRefusal(404, "The plain HTTP request was sent to HTTPS port"))
+    }
+
+    @Test
+    fun tlsRecordInsteadOfAnHttpAnswerIsARefusal() {
+        assertTrue(HttpsRefusals.isTlsRecord(byteArrayOf(0x15, 0x03, 0x01, 0x00, 0x02)))
+        assertTrue(HttpsRefusals.isTlsRecord(byteArrayOf(0x16, 0x03, 0x03)))
+    }
+
+    @Test
+    fun httpAnswerOrTooFewBytesIsNotATlsRecord() {
+        assertFalse(HttpsRefusals.isTlsRecord("HTTP/1.1 200 OK".toByteArray()))
+        assertFalse(HttpsRefusals.isTlsRecord(byteArrayOf(0x15)))
+        assertFalse(HttpsRefusals.isTlsRecord(ByteArray(0)))
+    }
+}

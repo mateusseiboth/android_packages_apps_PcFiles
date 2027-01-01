@@ -299,7 +299,7 @@
     <string name="share_protocol_ftp">FTP</string>
     <string name="share_protocol_ftps">FTP مع TLS</string>
     <string name="share_protocol_webdav">WebDAV</string>
-    <string name="share_protocol_webdavs">WebDAV آمن</string>
+    <string name="share_protocol_webdavs">WebDAV (HTTPS)</string>
     <string name="share_name">الاسم</string>
     <string name="share_server">الخادم</string>
     <string name="share_port">المنفذ</string>
@@ -324,6 +324,7 @@
     <string name="message_share_busy">“%1$s” قيد الاستخدام. أغلق ما يستخدمه وحاول مرة أخرى.</string>
     <string name="message_share_key_changed">لدى “%1$s” هوية مختلفة عن السابق. عدّل الاتصال واحفظه للوثوق به مرة أخرى.</string>
     <string name="message_share_failed">تعذّر الاتصال بـ “%1$s”.</string>
+    <string name="message_share_needs_https">“%1$s” يقبل HTTPS فقط. عدّل الاتصال واختر WebDAV (HTTPS)، أو اكتب العنوان بادئًا بـ https://.</string>
     <string name="message_share_local_network">لا يُسمح لتطبيق الملفات بالوصول إلى “%1$s” على الشبكة المحلية. فعّل الأجهزة القريبة لتطبيق الملفات في الإعدادات، ثم حاول مرة أخرى.</string>
     <string name="notification_channel_shares">المشاركات الشبكية</string>
     <plurals name="shares_connected">
@@ -382,7 +383,7 @@
     <string name="howto_nextcloud_2">إذا كان الموقع يقع في مجلد على الخادم، مثل example.org/cloud، فأدخل ذلك المجلد في حقلِه.</string>
     <string name="howto_nextcloud_3">انقر على تسجيل الدخول عبر المتصفح، وسجّل الدخول في صفحة خادمك واسمح لتطبيق الملفات.</string>
     <string name="howto_nextcloud_4">عُد إلى الملفات. سيُملأ المستخدم وكلمة المرور تلقائياً. انقر على حفظ.</string>
-    <string name="howto_webdav_1">أدخل عنوان خادم WebDAV. اختر النوع الآمن إذا كان يستخدم https.</string>
+    <string name="howto_webdav_1">أدخل عنوان الخادم، مثل nas.local أو https://nas.local:8443/dav. إذا كان يستخدم https، اختر WebDAV (HTTPS).</string>
     <string name="howto_webdav_2">أدخل المجلد المراد فتحه، أو اتركه فارغاً للمجلد الرئيسي.</string>
     <string name="howto_webdav_3">أدخل اسم المستخدم وكلمة المرور، ثم انقر على اتصال. إذا كانت الخدمة تستخدم تسجيل الدخول بخطوتين، فاستخدم كلمة مرور تطبيق.</string>
     <string name="howto_smb_1">أدخل اسم أو عنوان الحاسوب أو NAS الذي يشارك المجلد.</string>

@@ -302,7 +302,7 @@
     <string name="share_protocol_ftp">FTP</string>
     <string name="share_protocol_ftps">FTP with TLS</string>
     <string name="share_protocol_webdav">WebDAV</string>
-    <string name="share_protocol_webdavs">WebDAV secure</string>
+    <string name="share_protocol_webdavs">WebDAV (HTTPS)</string>
     <string name="share_name">Name</string>
     <string name="share_server">Server</string>
     <string name="share_port">Port</string>
@@ -342,6 +342,7 @@
     <string name="message_share_busy">“%1$s” is in use. Close what is using it and try again.</string>
     <string name="message_share_key_changed">“%1$s” has a different identity than before. Edit the connection and save it to trust it again.</string>
     <string name="message_share_failed">Could not connect to “%1$s”.</string>
+    <string name="message_share_needs_https">“%1$s” only accepts HTTPS. Edit it and choose WebDAV (HTTPS), or type the address starting with https://.</string>
     <string name="message_share_local_network">Files is not allowed to reach “%1$s” on the local network. Turn on Nearby devices for Files in Settings, then try again.</string>
     <string name="notification_channel_shares">Network shares</string>
     <plurals name="shares_connected">
@@ -409,7 +410,7 @@
     <string name="howto_nextcloud_2">If the site lives in a folder of the server, such as example.org/cloud, enter that folder in its field.</string>
     <string name="howto_nextcloud_3">Tap Sign in with the browser, sign in on your server\'s page and allow Files.</string>
     <string name="howto_nextcloud_4">Come back to Files. The user and password fill in by themselves. Tap Save.</string>
-    <string name="howto_webdav_1">Enter the address of the WebDAV server. Choose the secure kind if it uses https.</string>
+    <string name="howto_webdav_1">Enter the server address, for example nas.local or https://nas.local:8443/dav. If it uses https, choose WebDAV (HTTPS).</string>
     <string name="howto_webdav_2">Enter the folder to open, or leave it empty for the main folder.</string>
     <string name="howto_webdav_3">Enter your user and password, then tap Connect. If the service uses two step sign in, use an app password.</string>
     <string name="howto_smb_1">Enter the name or address of the computer or NAS that shares the folder.</string>

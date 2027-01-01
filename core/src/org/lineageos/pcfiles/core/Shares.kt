@@ -166,10 +166,12 @@ object ShareRules {
  * and the app lacks ACCESS_LOCAL_NETWORK, so Android 17 drops its packets (the connection would only time out).
  * [SITE_NOT_FOUND]: no Nextcloud answers at the address (a wrong folder of the site). [UNTRUSTED]: the server's TLS
  * certificate is not trusted or does not name the address (self-signed, or an IP address). [CERTIFICATE_CHANGED]:
- * the server shows another certificate than the one the person trusted for it.
+ * the server shows another certificate than the one the person trusted for it. [NEEDS_HTTPS]: a plain HTTP request
+ * reached a port that only speaks TLS ([HttpsRefusals]).
  */
 enum class ShareFailure {
     DENIED, UNREACHABLE, NOT_FOUND, SITE_NOT_FOUND, UNTRUSTED, CERTIFICATE_CHANGED, UNSUPPORTED, BUSY, HOST_KEY_CHANGED, FAILED, LOCAL_NETWORK,
+    NEEDS_HTTPS,
 }
 
 /**

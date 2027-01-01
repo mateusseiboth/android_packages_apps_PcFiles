@@ -328,7 +328,7 @@
     <string name="share_protocol_ftp">FTP</string>
     <string name="share_protocol_ftps">FTP через TLS</string>
     <string name="share_protocol_webdav">WebDAV</string>
-    <string name="share_protocol_webdavs">WebDAV (защищённый)</string>
+    <string name="share_protocol_webdavs">WebDAV (HTTPS)</string>
     <string name="share_name">Имя</string>
     <string name="share_server">Сервер</string>
     <string name="share_port">Порт</string>
@@ -353,6 +353,7 @@
     <string name="message_share_busy">«%1$s» используется. Закройте то, что его использует, и повторите попытку.</string>
     <string name="message_share_key_changed">Идентификатор «%1$s» изменился. Чтобы снова доверять ему, измените подключение и сохраните его.</string>
     <string name="message_share_failed">Не удалось подключиться к «%1$s».</string>
+    <string name="message_share_needs_https">«%1$s» принимает только HTTPS. Измените подключение и выберите WebDAV (HTTPS) или введите адрес, начинающийся с https://.</string>
     <string name="notification_channel_shares">Сетевые папки</string>
     <plurals name="shares_connected">
         <item quantity="one">Сетевых папок подключено: %1$d</item>
@@ -414,7 +415,7 @@
     <string name="howto_nextcloud_2">Если сайт находится в папке сервера, например example.org/cloud, введите эту папку в соответствующее поле.</string>
     <string name="howto_nextcloud_3">Нажмите «Войти через браузер», войдите на странице вашего сервера и разрешите доступ приложению «Файлы».</string>
     <string name="howto_nextcloud_4">Вернитесь в «Файлы». Пользователь и пароль заполнятся сами. Нажмите «Сохранить».</string>
-    <string name="howto_webdav_1">Введите адрес сервера WebDAV. Выберите защищённый тип, если используется https.</string>
+    <string name="howto_webdav_1">Введите адрес сервера, например nas.local или https://nas.local:8443/dav. Если используется https, выберите WebDAV (HTTPS).</string>
     <string name="howto_webdav_2">Введите папку, которую нужно открыть, или оставьте поле пустым для главной папки.</string>
     <string name="howto_webdav_3">Введите пользователя и пароль, затем нажмите «Подключиться». Если служба использует двухэтапный вход, используйте пароль приложения.</string>
     <string name="howto_smb_1">Введите имя или адрес компьютера или NAS, который предоставляет общую папку.</string>

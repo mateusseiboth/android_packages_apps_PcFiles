@@ -197,7 +197,7 @@ media scanner out of the shares.
 | NFS | NFS 4.2, falling back to 3 | kernel `nfs`, mounted by `pc-sharesd`; a button lists the server's exports (RPC to its mount daemon, like showmount) |
 | SFTP | any SSH server; server keys Ed25519, ECDSA and RSA (SHA-2) | [JSch](https://github.com/mwiede/jsch) in this app, mounted as FUSE; JSch loads its algorithms by class name, so `proguard.flags` keeps it from R8, and its Ed25519 check goes through `SshEd25519Signature` (Conscrypt reads only encoded Ed25519 keys) |
 | FTP, FTP with TLS | explicit TLS, or implicit on port 990 | [Apache Commons Net](https://commons.apache.org/proper/commons-net/) in this app, mounted as FUSE |
-| WebDAV, WebDAV secure | Basic login or none | own HTTP/1.1 client (`shares/HttpLink`), mounted as FUSE |
+| WebDAV, WebDAV (HTTPS) | Basic login or none; WebDAV (HTTPS) uses TLS on any port (8443, 9443...) | own HTTP/1.1 client (`shares/HttpLink`), mounted as FUSE |
 
 - **Adding**: the form takes the kind, name, server, port (empty is the default), folder, guest or user and
   password, the domain (SMB) and "Connect when I sign in". "Find servers" lists what is on the network: the
@@ -208,7 +208,7 @@ media scanner out of the shares.
   the associated data) and only the encrypted text is saved in the preferences. They are handed to `pc-sharesd`
   over its socket for a mount and never written anywhere else. SFTP remembers the server's key the first time and
   refuses a different one before sending the password; editing and saving the connection trusts the new key.
-- **Certificates** (WebDAV secure, Nextcloud, port 443): a certificate the system trusts for the address works as
+- **Certificates** (WebDAV (HTTPS), Nextcloud, port 443): a certificate the system trusts for the address works as
   always. One it does not trust (self-signed, or not naming the host or IP address) stops the connection and Files
   asks: the dialog shows the server and port, the SHA-256 fingerprint, whom the certificate was issued to and its
   validity dates. Only "Trust" remembers that certificate, by fingerprint, for that server and port
@@ -311,7 +311,10 @@ work as for any share. Their icon is a cloud.
 - **Nextcloud form**: Server is the host or IP address, "Folder of the site on the server" is the folder the site
   lives in (`nextcloud` for `https://host/nextcloud`) and goes before `remote.php`; "Folder" is a folder inside the
   account. A user and password (or app password) may also be typed instead of the browser sign in.
-- **HTTP** (`HttpLink`, `WebDav.kt` in core): port 443 uses TLS even with the plain kind; redirects on the same host
+- **HTTP** (`HttpLink`, `WebDav.kt` in core): port 443 uses TLS even with the plain kind. A server typed as a URL
+  (`https://host:8443/dav`, `http://...`, `davs://...`) fills the kind, port and folder (`ServerAddresses`; Nextcloud's
+  folder is the site folder). Plain HTTP answered by a TLS port (nginx's 400 "plain HTTP request was sent to HTTPS
+  port", Apache's and Go servers' versions, or a TLS record) says the server wants HTTPS (`HttpsRefusals`). Redirects on the same host
   are followed (http to https sticks for later requests, never https to http); trailing newlines of a pasted password
   are dropped. Errors: 401/403 is a wrong login, 404 at `remote.php/dav` is "no Nextcloud at this address", 404 below
   it is a missing folder, and a TLS certificate that is not trusted or does not name the address (self-signed, IP

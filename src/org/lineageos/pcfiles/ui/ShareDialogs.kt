@@ -53,6 +53,7 @@ import org.lineageos.pcfiles.core.CertificatePins
 import org.lineageos.pcfiles.core.CloudServer
 import org.lineageos.pcfiles.core.CloudServers
 import org.lineageos.pcfiles.core.FoundServer
+import org.lineageos.pcfiles.core.ServerAddresses
 import org.lineageos.pcfiles.core.ShareConnection
 import org.lineageos.pcfiles.core.ShareProblem
 import org.lineageos.pcfiles.core.ShareProtocol
@@ -104,7 +105,10 @@ private class ShareForm(start: ShareConnection?) {
     var autoConnect by mutableStateOf(start?.autoConnect ?: false)
     var forgetCertificates by mutableStateOf(false)
 
-    fun toConnection(id: String) = ShareConnection(
+    /** A server typed as a URL (https://host:port/folder) fills the kind, port and folder ([ServerAddresses]). */
+    fun toConnection(id: String) = ServerAddresses.applyTo(typed(id))
+
+    private fun typed(id: String) = ShareConnection(
         id = id, protocol = protocol, name = name.trim(), host = protocol.fixedHost ?: host.trim(), port = port.trim().toIntOrNull() ?: if (port.isBlank()) 0 else -1,
         path = path.trim(), user = user.trim(), domain = domain.trim(), isGuest = isGuest && protocol.hasLogin && !protocol.isCloud, autoConnect = autoConnect,
     )
