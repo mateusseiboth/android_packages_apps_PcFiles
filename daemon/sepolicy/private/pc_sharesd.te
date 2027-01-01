@@ -74,3 +74,8 @@ system_internal_prop(ctl_pc_sharesd_prop)
 set_prop(platform_app, ctl_pc_sharesd_prop)
 unix_socket_connect(platform_app, pc_sharesd, pc_sharesd)
 allow pc_sharesd platform_app:fd use;
+
+# Files runs in the person's user (platform_app with that user's MLS categories) and pc-sharesd at s0: MLS lets a
+# connection through only to an MLS trusted subject. Refused, Files could not reach the daemon at all (no share, no
+# provider folder, no sharing).
+typeattribute pc_sharesd mlstrustedsubject;
