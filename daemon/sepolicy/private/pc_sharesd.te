@@ -63,7 +63,9 @@ allow pc_sharesd self:netlink_generic_socket create_socket_perms_no_ioctl;
 allow pc_sharesd self:capability net_admin;
 # kill_server has a label of its own (genfs_contexts): Treble keeps coredomains from writing plain sysfs.
 type pc_sysfs_ksmbd, fs_type, sysfs_type;
-allow pc_sharesd pc_sysfs_ksmbd:file w_file_perms;
+# ksmbd-tools looks the class folder up before it writes (cycle 22: search refused, the server stayed "starting").
+allow pc_sharesd pc_sysfs_ksmbd:dir r_dir_perms;
+allow pc_sharesd pc_sysfs_ksmbd:file rw_file_perms;
 allow pc_sharesd sysfs:dir search;
 # The lock's owner: its /proc/<pid>/cmdline is read to tell ksmbd.mountd apart from a reused pid.
 allow pc_sharesd self:dir r_dir_perms;
