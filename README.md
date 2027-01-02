@@ -195,9 +195,9 @@ media scanner out of the shares.
 |---|---|---|
 | Windows (SMB) | Windows, Samba, NAS: SMB 2 and 3, user and password, guest, optional domain, port | kernel `cifs`, mounted by `pc-sharesd`; the share is `share` or `share/folder` (`\\server\share` and `smb://server/share` also work); `DOMAIN\user` in the user field gives the domain |
 | NFS | NFS 4.2, falling back to 3 | kernel `nfs`, mounted by `pc-sharesd`; a button lists the server's exports (RPC to its mount daemon, like showmount) |
-| SFTP | any SSH server | [JSch](https://github.com/mwiede/jsch) in this app, mounted as FUSE |
+| SFTP | any SSH server; server keys Ed25519, ECDSA and RSA (SHA-2) | [JSch](https://github.com/mwiede/jsch) in this app, mounted as FUSE; JSch loads its algorithms by class name, so `proguard.flags` keeps it from R8, and its Ed25519 check goes through `SshEd25519Signature` (Conscrypt reads only encoded Ed25519 keys) |
 | FTP, FTP with TLS | explicit TLS, or implicit on port 990 | [Apache Commons Net](https://commons.apache.org/proper/commons-net/) in this app, mounted as FUSE |
-| WebDAV, WebDAV secure | Basic login or none | own HTTP/1.1 client (`shares/HttpLink`), mounted as FUSE |
+| WebDAV, WebDAV (HTTPS) | Basic login or none; WebDAV (HTTPS) uses TLS on any port (8443, 9443...) | own HTTP/1.1 client (`shares/HttpLink`), mounted as FUSE |
 
 - **Adding**: the form takes the kind, name, server, port (empty is the default), folder, guest or user and
   password, the domain (SMB) and "Connect when I sign in". "Find servers" lists what is on the network: the
@@ -208,6 +208,19 @@ media scanner out of the shares.
   the associated data) and only the encrypted text is saved in the preferences. They are handed to `pc-sharesd`
   over its socket for a mount and never written anywhere else. SFTP remembers the server's key the first time and
   refuses a different one before sending the password; editing and saving the connection trusts the new key.
+- **Certificates** (WebDAV (HTTPS), Nextcloud, port 443): a certificate the system trusts for the address works as
+  always. One it does not trust (self-signed, or not naming the host or IP address) stops the connection and Files
+  asks: the dialog shows the server and port, the SHA-256 fingerprint, whom the certificate was issued to and its
+  validity dates. Only "Trust" remembers that certificate, by fingerprint, for that server and port
+  (`ShareRepository`, preference `certificates.<id>`, lines `host port fingerprint`), and from then on only it is
+  accepted there besides what the system trusts. A different certificate later stops the connection again with a
+  warning that it changed and asks again; nothing is accepted without the person. The connection form lists the
+  trusted certificates with "Keep the trusted certificate" (unchecked, saving forgets them); changing the server
+  forgets the old server's ones, and removing the connection forgets all. `PinnedTrustManager` (`core/Certificates.kt`)
+  wraps the platform trust manager (system and user CAs, network security config): the system check first, the pin
+  only when the system refuses, and the same for the host name check after the handshake; there is no trust-all.
+  `HttpLink` keeps one TLS setup per port so sessions resume. Without a saved connection (the browser sign in of
+  Nextcloud, Drive, OneDrive, Dropbox) only the system decides.
 - **Mounting** (`pc-sharesd`, `daemon/`): a root service like Disks' `pc-disksd`; init starts it when the boot
   completes and the app starts it with `ctl.start`. It serves only Files' own uid of any user (read from
   `packages.list`, as `pc-disksd` does) and mounts at `/data/media/<uid/100000>/mnt/<name>` with `nosuid,nodev,noexec`
@@ -292,12 +305,23 @@ work as for any share. Their icon is a cloud.
 
 | Kind | How it signs in | Store |
 |---|---|---|
-| Nextcloud or ownCloud (also "secure") | **Login flow v2**: "Sign in with the browser" opens the server's page, the person signs in there and the app collects an app password by polling; no password is typed into Files | `NextcloudStore`: WebDAV at `remote.php/dav/files/<user>` through `WebDavStore` |
+| Nextcloud or ownCloud (also "secure") | **Login flow v2**: "Sign in with the browser" opens the server's page, the person signs in there and the app collects an app password by polling; no password is typed into Files | `NextcloudStore`: WebDAV at `<site folder>/remote.php/dav/files/<user id>` through `WebDavStore`; the user id comes from the server's `current-user-principal` (it may differ from the login, for example an e-mail address) |
 | Google Drive | OAuth 2 with PKCE in the browser (redirect `http://127.0.0.1:53682/`) with the person's own Desktop app client (client ID and secret, like rclone) | `DriveStore`: Drive v3 REST, ranges for reads, resumable uploads, Delete goes to Drive's trash |
 | OneDrive | OAuth 2 with PKCE in the browser (redirect `http://localhost:53682/`); the refresh token is saved like a password | `OneDriveStore`: Microsoft Graph, by path, upload sessions, recycle bin |
 | Dropbox | same, with `token_access_type=offline` | `DropboxStore`: API v2, upload sessions, deleted files |
 | Any WebDAV server | the existing WebDAV kinds | `WebDavStore` |
 
+- **Nextcloud form**: Server is the host or IP address, "Folder of the site on the server" is the folder the site
+  lives in (`nextcloud` for `https://host/nextcloud`) and goes before `remote.php`; "Folder" is a folder inside the
+  account. A user and password (or app password) may also be typed instead of the browser sign in.
+- **HTTP** (`HttpLink`, `WebDav.kt` in core): port 443 uses TLS even with the plain kind. A server typed as a URL
+  (`https://host:8443/dav`, `http://...`, `davs://...`) fills the kind, port and folder (`ServerAddresses`; Nextcloud's
+  folder is the site folder). Plain HTTP answered by a TLS port (nginx's 400 "plain HTTP request was sent to HTTPS
+  port", Apache's and Go servers' versions, or a TLS record) says the server wants HTTPS (`HttpsRefusals`). Redirects on the same host
+  are followed (http to https sticks for later requests, never https to http); trailing newlines of a pasted password
+  are dropped. Errors: 401/403 is a wrong login, 404 at `remote.php/dav` is "no Nextcloud at this address", 404 below
+  it is a missing folder, and a TLS certificate that is not trusted or does not name the address (self-signed, IP
+  address) asks whether to trust it (Network shares, "Certificates") instead of reading as a wrong password.
 - **Credentials** go to `ShareVault` (AES-256 GCM key in the Android Keystore), like every share password. For the
   OAuth services the vault entry holds the refresh token and the client secret; the client ID is the connection's
   `domain`. Access tokens stay in memory.
@@ -437,7 +461,8 @@ dragged, only under the user's volumes, through URI grants.
   file system side: `TransferEngine`, `Trash` (`TrashCan`, `TrashCans`, `TrashInfo`), `FileSystem` (lister,
   deleter, stats, search, recent), `ZipArchives`, `Undo`.
 - `core/` network shares: `Shares` (connections, protocols, rules, the pc-sharesd line protocol), `FuseServer`
-  and `ShareStore` (the FUSE protocol over a remote file system), `ShareDiscovery` (NetBIOS names, NFS exports).
+  and `ShareStore` (the FUSE protocol over a remote file system), `ShareDiscovery` (NetBIOS names, NFS exports),
+  `Certificates` (fingerprints, trusted certificates per server and port, `PinnedTrustManager`).
 - `core/` vaults: `Vault` (header, key derivations, names, chunked contents, `VaultStore`, `VaultRules`);
   `MenuLayout` (menu groups to rows with dividers). `src/vault/`: `VaultManager`; `ui/VaultDialogs.kt`.
 - Other apps' files: `core/AppDocuments.kt`; `src/apps/`: `AppProviders`, `ProviderStore`, `ProviderLink`;
@@ -484,8 +509,9 @@ jars of a previous build, and compiles `vendor/pc/ui/compose` along in `out/soon
 - Phones and cameras on USB are browsed in DocumentsUI, not in this app's own tabs.
 - Shares: SMB needs the share's name (shares are not listed from the server); NFS gets the person's uid only
   through the server's own mapping (use `all_squash` or open permissions); SFTP has password and
-  keyboard-interactive login only (no key files); FTPS and WebDAV trust only the system certificates; WebDAV has
-  Basic login only and does not follow redirects; Kerberos is not supported.
+  keyboard-interactive login only (no key files); FTPS trusts only the system certificates (WebDAV and Nextcloud
+  also a certificate the person trusted); the browser sign in of Nextcloud needs a certificate the system trusts
+  (type the user and an app password instead); WebDAV has Basic login only; Kerberos is not supported.
   The SFTP, FTP and WebDAV mounts and the mounts' visibility through MediaProvider's FUSE are not tested on a device.
 - The selection rectangle (mouse) selects among the items on screen; it does not scroll the view. The touch
   drag select does.

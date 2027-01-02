@@ -72,7 +72,7 @@ class ShareManager(private val app: Application, private val onChanged: () -> Un
                 val address = server.hostAddress.orEmpty().substringBefore('%')
                 mounters.getValue(connection.protocol.isKernelMount)(connection, address, repository.password(connection.id))
             } catch (error: ShareException) {
-                ShareResult.Failed(error.failure)
+                ShareResult.Failed(error.failure, error.certificate)
             } catch (_: IOException) {
                 ShareResult.Failed(ShareFailure.UNREACHABLE)
             }

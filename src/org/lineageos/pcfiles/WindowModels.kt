@@ -13,6 +13,7 @@ import org.lineageos.pcfiles.core.Location
 import org.lineageos.pcfiles.core.Place
 import org.lineageos.pcfiles.core.Selection
 import org.lineageos.pcfiles.core.ServerShare
+import org.lineageos.pcfiles.core.ServerCertificate
 import org.lineageos.pcfiles.core.ShareConnection
 
 /** A snackbar text: a string, or a plural when [quantity] is set. */
@@ -94,6 +95,13 @@ sealed interface FilesDialog {
     data class ShareFinder(val draft: ShareConnection, val existing: ShareConnection?) : FilesDialog
 
     data class ConfirmForgetShare(val connection: ShareConnection) : FilesDialog
+
+    /**
+     * A server showed a TLS certificate the system does not trust: the person may trust it. [isChanged]: another one
+     * was trusted for that server before. [openAfter]: the share's folder opens once it connects.
+     */
+    data class TrustCertificate(val connection: ShareConnection, val certificate: ServerCertificate, val isChanged: Boolean, val openAfter: Boolean) :
+        FilesDialog
 
     /** A new vault folder in [dir]: its name and password. */
     data class NewVault(val dir: String, val suggested: String) : FilesDialog

@@ -99,30 +99,38 @@ class SftpStore private constructor(private val session: Session, private val ch
     }
 
     /** The host key the first connection saw, kept in the preferences; [isKnown] tells the session how strict to be. */
+    // JSch calls these with null arguments (getHostKey(host, null) in send_kexinit), so every parameter is nullable.
     private class RememberedKey(private val saved: String?, private val onSave: (String) -> Unit) : HostKeyRepository {
-        override fun check(host: String, key: ByteArray): Int = when {
-            saved == null -> HostKeyRepository.NOT_INCLUDED
+        override fun check(host: String?, key: ByteArray?): Int = when {
+            saved == null || key == null -> HostKeyRepository.NOT_INCLUDED
             saved == Base64.getEncoder().encodeToString(key) -> HostKeyRepository.OK
             else -> HostKeyRepository.CHANGED
         }
 
-        override fun add(hostkey: HostKey, ui: UserInfo?) = onSave(hostkey.key)
+        override fun add(hostkey: HostKey?, ui: UserInfo?) {
+            hostkey?.key?.let(onSave)
+        }
 
-        override fun remove(host: String, type: String) = Unit
+        override fun remove(host: String?, type: String?) = Unit
 
-        override fun remove(host: String, type: String, key: ByteArray) = Unit
+        override fun remove(host: String?, type: String?, key: ByteArray?) = Unit
 
         override fun getKnownHostsRepositoryID(): String = "pcfiles"
 
         override fun getHostKey(): Array<HostKey> = emptyArray()
 
-        override fun getHostKey(host: String, type: String): Array<HostKey> = emptyArray()
+        override fun getHostKey(host: String?, type: String?): Array<HostKey> = emptyArray()
     }
 
     companion object {
         private const val MILLIS = 1000L
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val KEEP_ALIVE_MS = 15_000
+
+        init {
+            // JSch's own ssh-ed25519 check builds a key Android's provider refuses; this one hands it over encoded.
+            JSch.setConfig("ssh-ed25519", SshEd25519Signature::class.java.name)
+        }
 
         fun open(connection: ShareConnection, password: String, repository: ShareRepository): SftpStore {
             val jsch = JSch()

@@ -58,6 +58,8 @@ android_app {
     optimize: {
         optimize: true,
         shrink_resources: true,
+        // What is only reached by class name (JSch's algorithms) stays in the app.
+        proguard_flags_files: ["proguard.flags"],
     },
     required: [
         "pc-sharesd",

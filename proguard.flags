@@ -1,0 +1,3 @@
+# JSch loads its key exchanges, ciphers, MACs, signatures, logins and the SFTP channel by class name
+# (Class.forName on its config table). Without this R8 removes them and every SFTP connection fails.
+-keep class com.jcraft.jsch.** { *; }

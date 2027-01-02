@@ -8,10 +8,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.lineageos.pcfiles.cloud.CloudDocumentsProvider
+import org.lineageos.pcfiles.core.CertificatePins
+import org.lineageos.pcfiles.core.ServerCertificate
 import org.lineageos.pcfiles.core.ShareConnection
 import org.lineageos.pcfiles.core.ShareStorage
 
-/** The saved connections (preferences, no passwords), their encrypted passwords and the host keys of SFTP servers. */
+/**
+ * The saved connections (preferences, no passwords), their encrypted passwords, the host keys of SFTP servers and the
+ * TLS certificates the person trusted for WebDAV and Nextcloud servers.
+ */
 class ShareRepository(val context: Context) {
     private val prefs = context.getSharedPreferences("shares", Context.MODE_PRIVATE)
     private val vault = ShareVault(prefs)
@@ -21,10 +26,15 @@ class ShareRepository(val context: Context) {
 
     fun newId(): String = UUID.randomUUID().toString()
 
-    /** Adds or replaces a connection; a null [password] keeps the saved one. Saving trusts the server's key again. */
-    fun save(connection: ShareConnection, password: String?) {
+    /**
+     * Adds or replaces a connection; a null [password] keeps the saved one. Saving trusts the server's key again.
+     * Trusted certificates stay for the same server unless [forgetCertificates].
+     */
+    fun save(connection: ShareConnection, password: String?, forgetCertificates: Boolean = false) {
         val before = _connections.value.firstOrNull { it.id == connection.id }
         forgetHostKey(connection.id)
+        val pins = certificatePins(connection.id).onlyHost(connection.host).takeUnless { forgetCertificates } ?: CertificatePins.EMPTY
+        writePins(connection.id, pins)
         _connections.update { list -> if (before == null) list + connection else list.map { if (it.id == connection.id) connection else it } }
         write()
         if (password != null) seal(connection.id, password)
@@ -35,6 +45,7 @@ class ShareRepository(val context: Context) {
         write()
         vault.remove(id)
         forgetHostKey(id)
+        writePins(id, CertificatePins.EMPTY)
     }
 
     fun password(id: String): String = vault.open(id)
@@ -55,6 +66,15 @@ class ShareRepository(val context: Context) {
     fun saveHostKey(id: String, key: String) = prefs.edit().putString("hostkey.$id", key).apply()
 
     fun forgetHostKey(id: String) = prefs.edit().remove("hostkey.$id").apply()
+
+    /** The certificates the person trusted for a connection, by server and port. */
+    fun certificatePins(id: String): CertificatePins = CertificatePins.parse(prefs.getString("certificates.$id", null))
+
+    /** Only after the person accepted [certificate]: from now on that server and port must show this one. */
+    fun trustCertificate(id: String, certificate: ServerCertificate) = writePins(id, certificatePins(id).with(certificate))
+
+    /** No pins removes the entry (a null value is a remove for SharedPreferences). */
+    private fun writePins(id: String, pins: CertificatePins) = prefs.edit().putString("certificates.$id", pins.encode().ifEmpty { null }).apply()
 
     private companion object {
         const val KEY_CONNECTIONS = "connections"
