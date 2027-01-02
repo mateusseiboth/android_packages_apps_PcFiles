@@ -16,3 +16,9 @@ permissive pc_sharesd;
 # execute of /vendor/bin/ksmbd.tools (vendor_file from a coredomain: needs a Treble exception or the binary moved to
 # system_ext), ksmbd.mountd's generic netlink socket and its write of /sys/class/ksmbd-control/kill_server, and for
 # the kernel threads of ksmbd (domain kernel) read and write of media_rw_data_file under /data/media.
+# Audio CDs (#707, cdaudio.c) add: the optical drives' block devices, /dev/block/sr* (block_device here, which
+# domain.te lets no domain open, so they need a type of their own: pc_disk_block_device on the enforcing branch), with
+# open, read, getattr and ioctl limited by allowxperm to { CDROM_DRIVE_STATUS CDROMREADTOCHDR CDROMREADTOCENTRY
+# CDROMREADAUDIO CDROMEJECT CDROM_LOCKDOOR SG_IO }, and r_dir_perms on block_device:dir to list them. SG_IO (CD-Text)
+# checks CAP_SYS_RAWIO first and then allows the kernel's read-only commands anyway: dontaudit self:capability
+# sys_rawio.

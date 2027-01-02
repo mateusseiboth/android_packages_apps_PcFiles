@@ -1,4 +1,4 @@
-// pc-sharesd: the root service behind the network shares of Files (PcFiles). Host build: `make` in this directory.
+// pc-sharesd: the root service behind the network shares and audio CDs of Files (PcFiles). Host build: `make` in this directory.
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }

@@ -366,6 +366,21 @@
     <string name="message_app_denied">“%1$s” não permitiu o acesso. Abra o app, entre na conta e tente de novo.</string>
     <string name="message_app_failed">Não foi possível abrir “%1$s”.</string>
     <string name="message_app_busy">“%1$s” está em uso. Feche os arquivos abertos dele e tente de novo.</string>
+    <!-- CDs de áudio -->
+    <string name="audio_cd">CD de áudio</string>
+    <string name="audio_cd_track">Faixa</string>
+    <string name="audio_cd_rip_folder">CD de áudio %1$s</string>
+    <string name="action_rip_to_music">Copiar para Músicas</string>
+    <string name="message_audio_cd_gone">O disco não está mais na unidade.</string>
+    <string name="message_audio_cd_eject_failed">Não foi possível ejetar “%1$s”. Feche os apps que estão tocando o disco e tente de novo.</string>
+    <plurals name="audio_cd_summary">
+        <item quantity="one">%1$d faixa, %2$s</item>
+        <item quantity="other">%1$d faixas, %2$s</item>
+    </plurals>
+    <plurals name="job_rip">
+        <item quantity="one">Copiando %1$d faixa de “%2$s” para Músicas</item>
+        <item quantity="other">Copiando %1$d faixas de “%2$s” para Músicas</item>
+    </plurals>
     <string name="action_keep_offline">Manter offline</string>
     <string name="action_stop_offline">Parar de manter offline</string>
     <string name="action_sync_now">Sincronizar agora</string>

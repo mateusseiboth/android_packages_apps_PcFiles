@@ -392,6 +392,47 @@ person's own Google Drive, OneDrive and Dropbox connections ("Cloud storage") ar
   from the provider's thumbnails. Paging of very large folders is left to the provider. Search does not use the
   provider's search.
 
+## Audio CDs
+
+A music CD in an internal or USB optical drive shows up in the sidebar's **Apps** section as **Audio CD** (or the
+album's name, when the disc carries CD-Text), with the number of tracks and the length under it (#707). Data CDs and
+DVDs are different: vold mounts them read only and they show as a volume.
+
+- **Play**: click the disc; its folder (`~/mnt/Audio CD`) holds `Track 01.wav`, `Track 02.wav`... (`01 <title>.wav`
+  with CD-Text). Open one in any music app, or pick the tracks from a music app's file picker: the disc is a root of
+  the system's picker too. Seeking works; the drive is read while the track plays.
+- **Rip to Music** (the disc's menu): every track as FLAC into `Music/<album>` of the person's storage, or
+  `Music/Audio CD <date>` without CD-Text, with the title, album, artist and track number as tags. It runs as an
+  operation with progress and can be cancelled; a track that cannot be read is reported and left out, never saved with
+  a gap. Copying a track out of the disc's folder saves it as WAV instead.
+- **Eject** (the disc's menu): lets go of the folder and opens the tray.
+- **How**: `AudioCdProvider` (`src/audiocd/`) is a documents provider whose roots are the discs pc-sharesd finds
+  (`CD_LIST`, cached for 10 s). A track is served with `StorageManager.openProxyFileDescriptor`: a 44-byte WAV header,
+  then the PCM that `CD_READ` returns, read two seconds ahead (`core/AudioCd.kt`, `WavTrack`). Files lists this
+  provider like another app's (`ProviderRoots.isNative` lets it through), so the sidebar entry, the `~/mnt` folder and
+  its unmounting come from "Other apps' files". The rip reads each track whole with a strict `CD_READ` and encodes it
+  with `MediaCodec` (`audio/flac`, Codec2's `c2.android.flac.encoder`); `FlacHeader` turns the encoder's codec config
+  into the file's header, with the track's length in STREAMINFO and the tags in a VORBIS_COMMENT.
+- **Disc in, disc out**: vold scans a drive again when the kernel reports a media change, and the provider follows
+  vold's `onDiskScanned` (`StorageEventListener`) to tell the roots' readers. The kernel only polls drives when
+  `block.events_dfl_poll_msecs` is set, which the device does at boot (2 s, as systemd does on Linux). A drive still
+  reading a disc it was just given (`state=busy`) is asked again every 3 s, up to 10 times.
+- **pc-sharesd** (`daemon/src/cdaudio.c`, root): the table of contents with `CDROMREADTOCHDR`/`CDROMREADTOCENTRY`, the
+  CD-Text with `SG_IO` (READ TOC format 5, titles and performers of the first language, ISO 8859-1), the audio with
+  `CDROMREADAUDIO` (24 sectors at a time, three tries, then sector by sector) and `CDROMEJECT`. The last audio track
+  of a CD-Extra (audio then a data session) ends 11400 sectors before the data track. Each disc gets its FreeDB id,
+  so a new disc in the same drive is a new root.
+
+### Protocol of the audio CDs (pc-sharesd)
+
+One request per connection; values percent-coded UTF-8.
+
+| Request | Does |
+|---|---|
+| `CD_LIST` | `DRIVE name= state=` per drive (`disc`, `empty`, `open`, `busy`, `unknown`); per disc `DISC drive= leadout=`, `TRACK drive= number= start= sectors= audio=` per track (data tracks too) and `TEXT drive= track= title= performer=` (track 0 is the disc); then `OK` |
+| `CD_READ drive= lba= count= [lenient=1]` | `OK bytes=<count x 2352>`, then the raw CD-DA (16-bit little-endian stereo, 44.1 kHz). A strict read closes the connection at a sector that does not read; a lenient one (playback) sends silence for it |
+| `CD_EJECT drive=` | opens the tray; `ERR code=busy` when the drive is in use |
+
 ## Storage access
 
 The app reads and writes the user's volumes with `java.io` under its all files access
@@ -464,6 +505,8 @@ dragged, only under the user's volumes, through URI grants.
   `MenuLayout` (menu groups to rows with dividers). `src/vault/`: `VaultManager`; `ui/VaultDialogs.kt`.
 - Other apps' files: `core/AppDocuments.kt`; `src/apps/`: `AppProviders`, `ProviderStore`, `ProviderLink`;
   `ui/AppDialogs.kt`.
+- Audio CDs: `core/AudioCd.kt` (tracks, the `CD_*` protocol, FreeDB ids, names, `WavHeader`, `WavTrack`,
+  `FlacHeader`); `src/audiocd/`: `AudioCdProvider`, `CdLink`, `AudioCdDrives`, `AudioCdRipper`; `daemon/src/cdaudio.c`.
 - `src/shares/`: `ShareManager`, `ShareRepository`, `ShareVault`, `DaemonLink`, the stores, `HttpLink`,
   `ServerFinder`, `ShareService`, `ShareBootReceiver`. `daemon/`: `pc-sharesd` (C), its `.rc` and SELinux files.
 - Sharing folders: `core/FileServer` (shares, name and account rules, network kinds, the `SERVER_*` protocol);
@@ -518,6 +561,11 @@ jars of a previous build, and compiles `vendor/pc/ui/compose` along in `out/soon
   idle time (10 minutes) is fixed; names over 160 bytes cannot be stored; there is no "change password" yet (the
   header format allows it: only the master key's wrapping changes).
 - Recent is files changed lately (media store) plus files opened from this app, not every app's recent files.
+- Audio CDs: not built or run yet, and QEMU's emulated CD drive does not read audio, so they need a real drive. No
+  online lookup of album and track names (MusicBrainz, FreeDB): a disc without CD-Text gets "Track 01" names. No
+  jitter correction like cdparanoia: a scratched disc may click, and the rip gives up on a track whose sectors keep
+  failing. FLAC only for ripping (copy the WAV files for uncompressed audio). The MD5 of the audio in STREAMINFO stays
+  empty (allowed; `flac -t` cannot check it).
 - SELinux: the device is permissive; the app runs as `platform_app` and its access under enforcing is not checked.
 - Sharing folders: not built or run yet (it compiles for the first time in the full build). Windows 10 and 11 refuse
   guest (no password) access by default, so use a folder with a password there. No Kerberos, no NetBIOS name

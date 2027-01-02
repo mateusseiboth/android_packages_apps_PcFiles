@@ -24,6 +24,22 @@ object DaemonLink {
         return socket.use { read(it, request) }
     }
 
+    /**
+     * A connection that already sent [request], for an answer that is not only lines (CD_READ's audio): the caller reads
+     * it and closes the socket. Null when the service cannot be reached.
+     */
+    fun open(request: String, startIfNeeded: Boolean = true): LocalSocket? {
+        val socket = connect(startIfNeeded) ?: return null
+        return try {
+            socket.outputStream.write(request.toByteArray(Charsets.UTF_8))
+            socket.outputStream.flush()
+            socket
+        } catch (_: IOException) {
+            socket.close()
+            null
+        }
+    }
+
     private fun read(socket: LocalSocket, request: String): DaemonAnswer? = try {
         socket.outputStream.write(request.toByteArray(Charsets.UTF_8))
         socket.outputStream.flush()

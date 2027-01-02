@@ -3,14 +3,15 @@
 CC ?= cc
 CFLAGS ?= -O1 -g -Wall -Wextra -Werror -std=gnu11
 BUILD := build
+SRCS := $(wildcard src/*.c)
 
 all: $(BUILD)/pc-sharesd
 
 $(BUILD):
 	mkdir -p $@
 
-$(BUILD)/pc-sharesd: src/main.c | $(BUILD)
-	$(CC) $(CFLAGS) -o $@ $<
+$(BUILD)/pc-sharesd: $(SRCS) $(wildcard src/*.h) | $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(SRCS)
 
 clean:
 	rm -rf $(BUILD)

@@ -13,6 +13,8 @@
  *
  * It is also the file server's side that needs root: the folders a user shares over SMB (SERVER_* requests), served by
  * the kernel's ksmbd through ksmbd-tools' ksmbd.mountd, which it configures, starts and stops.
+ *
+ * And it reads audio CDs for Files (CD_* requests, cdaudio.c): an audio CD has no file system for vold to mount.
  */
 #define _GNU_SOURCE
 #include <arpa/inet.h>
@@ -34,6 +36,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "cdaudio.h"
+#include "protocol.h"
+
 #define SOCKET_NAME "pc_sharesd"
 #define ANDROID_SOCKET_ENV "ANDROID_SOCKET_" SOCKET_NAME
 #define PACKAGES_LIST "/data/system/packages.list"
@@ -44,22 +49,9 @@
 #define LINE_MAX_LEN 4096
 #define ROOT_CAP 512
 #define PATH_CAP 1024
-#define FIELD_MAX 1024
-#define MAX_FIELDS 24
 #define MAX_NAME 100
 #define SWEEP_MS 5000
 #define MEDIA_CONTEXT "u:object_r:media_rw_data_file:s0"
-
-struct field {
-	char key[24];
-	char value[FIELD_MAX];
-};
-
-struct request {
-	char word[16];
-	struct field fields[MAX_FIELDS];
-	int count;
-};
 
 struct env {
 	const char *media; /* /data/media */
@@ -120,7 +112,7 @@ static int parse_request(char *line, struct request *r)
 	return 0;
 }
 
-static const char *get(const struct request *r, const char *key)
+const char *get(const struct request *r, const char *key)
 {
 	for (int i = 0; i < r->count; i++)
 		if (!strcmp(r->fields[i].key, key))
@@ -129,7 +121,7 @@ static const char *get(const struct request *r, const char *key)
 }
 
 /* Percent-codes the bytes the line protocol keeps apart: anything outside [A-Za-z0-9._/:+-]. */
-static void encode_value(const char *in, char *out, size_t cap)
+void encode_value(const char *in, char *out, size_t cap)
 {
 	size_t n = 0;
 	for (const unsigned char *p = (const unsigned char *)in; *p && n + 4 < cap; p++) {
@@ -141,13 +133,13 @@ static void encode_value(const char *in, char *out, size_t cap)
 	out[n] = 0;
 }
 
-static void reply(int fd, const char *line)
+void reply(int fd, const char *line)
 {
 	ssize_t ignored = send(fd, line, strlen(line), MSG_NOSIGNAL);
 	(void)ignored;
 }
 
-static void reply_error(int fd, const char *code, int err)
+void reply_error(int fd, const char *code, int err)
 {
 	char line[128];
 	snprintf(line, sizeof line, "ERR code=%s errno=%d\n", code, err);
@@ -1326,6 +1318,8 @@ static void serve_client(int sock, const struct env *env)
 	if (!strcmp(r.word, "LIST"))
 		return do_list(sock, env);
 	if (serve_server_request(sock, env, &r))
+		return;
+	if (serve_cd_request(sock, &r))
 		return;
 	reply_error(sock, "bad_request", 0);
 	memset(line, 0, sizeof line);

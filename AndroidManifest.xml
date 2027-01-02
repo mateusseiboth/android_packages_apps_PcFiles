@@ -213,6 +213,19 @@
             </intent-filter>
         </provider>
 
+        <!-- Audio CDs as roots of the system's file pickers (music apps play their tracks from there) and of the
+             sidebar's Apps section (only the system's picker and Files itself may call it). -->
+        <provider
+            android:name=".audiocd.AudioCdProvider"
+            android:authorities="org.lineageos.pcfiles.audiocd"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <!-- The bookmarks as roots of the system's file pickers, while that is on (only the system's picker may
              call it). -->
         <provider

@@ -14,6 +14,7 @@ object JobTexts {
         JobKind.COMPRESS to R.plurals.job_compress,
         JobKind.EXTRACT to R.plurals.job_extract,
         JobKind.IMPORT to R.plurals.job_import,
+        JobKind.RIP to R.plurals.job_rip,
     )
 
     fun title(context: Context, job: JobState): String =

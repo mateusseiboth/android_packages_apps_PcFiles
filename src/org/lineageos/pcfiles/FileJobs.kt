@@ -25,7 +25,7 @@ import org.lineageos.pcfiles.core.TransferFailure
 import org.lineageos.pcfiles.core.TransferProgress
 import org.lineageos.pcfiles.core.UndoStep
 
-enum class JobKind { COPY, MOVE, TRASH, DELETE, RESTORE, EMPTY_TRASH, COMPRESS, EXTRACT, IMPORT }
+enum class JobKind { COPY, MOVE, TRASH, DELETE, RESTORE, EMPTY_TRASH, COMPRESS, EXTRACT, IMPORT, RIP }
 
 /** A running operation, for the progress popup and the notification. [target] is the folder's name. */
 data class JobState(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.BookmarkAdd
@@ -337,12 +338,15 @@ private fun placeEntries(vm: FilesViewModel, place: Place): MenuGroups {
     return listOf(open, bookmark, share, app, offline, device, properties)
 }
 
-/** Let go of an open root of another app, and hide a root from the sidebar. */
+/** Let go of an open root of another app, and hide a root from the sidebar; an audio CD also rips and ejects. */
 @Composable
 private fun appRootEntries(vm: FilesViewModel, root: ProviderRoot): List<MenuEntry?> {
     val context = LocalContext.current
     val isMounted = vm.services.apps.folderOf(root.key) != null
+    val isAudioCd = vm.isAudioCd(root)
     return listOf(
+        MenuEntry(context.getString(R.string.action_rip_to_music), Icons.Filled.Album) { vm.ripAudioCd(root) }.takeIf { isAudioCd },
+        MenuEntry(context.getString(R.string.action_eject), Icons.Filled.Eject) { vm.ejectAudioCd(root) }.takeIf { isAudioCd },
         MenuEntry(context.getString(R.string.action_disconnect), Icons.Filled.LinkOff) { vm.disconnectAppRoot(root) }.takeIf { isMounted },
         MenuEntry(context.getString(R.string.action_hide_from_sidebar), Icons.Filled.VisibilityOff) { vm.hideAppRoot(root) },
     )

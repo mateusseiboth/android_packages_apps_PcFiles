@@ -1,5 +1,5 @@
 # pc-sharesd: the root service behind the network shares of Files. It mounts a share under the user's storage
-# (/data/media/<user>/mnt/<name>) and unmounts it again; it starts when the boot completes, and Files also starts
+# (/data/media/<user>/mnt/<name>) and unmounts it again, and reads audio CDs; it starts when the boot completes, and Files also starts
 # it with ctl.start when it is not running.
 on property:sys.boot_completed=1
     start pc_sharesd

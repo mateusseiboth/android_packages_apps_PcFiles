@@ -37,8 +37,12 @@ object ProviderRoots {
         "com.android.documentsui.archives",
     )
 
+    /** Files' own providers that the sidebar lists like another app's: the audio CDs (README, "Audio CDs"). */
+    private val LISTED_OWN_AUTHORITIES = setOf(AudioCds.AUTHORITY)
+
     fun isNative(authority: String, packageName: String, ownPackage: String): Boolean =
-        authority in NATIVE_AUTHORITIES || packageName == ownPackage || authority.startsWith("$ownPackage.")
+        authority !in LISTED_OWN_AUTHORITIES &&
+            (authority in NATIVE_AUTHORITIES || packageName == ownPackage || authority.startsWith("$ownPackage."))
 
     fun browsable(roots: List<ProviderRoot>): List<ProviderRoot> =
         roots.filterNot { it.isAdvanced || it.documentId.isNullOrEmpty() }

@@ -5,6 +5,7 @@ import android.app.Application
 import android.graphics.Rect
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +53,12 @@ import org.lineageos.pcfiles.core.Navigation
 import org.lineageos.pcfiles.core.OfflineFolder
 import org.lineageos.pcfiles.core.OfflinePaths
 import org.lineageos.pcfiles.core.Paths
+import org.lineageos.pcfiles.core.AudioCds
+import org.lineageos.pcfiles.audiocd.AudioCdDrives
+import org.lineageos.pcfiles.audiocd.AudioCdProvider
+import org.lineageos.pcfiles.audiocd.AudioCdRipper
+import org.lineageos.pcfiles.audiocd.CdLink
+import org.lineageos.pcfiles.audiocd.RipTexts
 import org.lineageos.pcfiles.core.Place
 import org.lineageos.pcfiles.core.ProviderRoot
 import org.lineageos.pcfiles.core.SearchText
@@ -1155,6 +1163,35 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun showAppRoot(root: ProviderRoot) = services.apps.show(root.key)
+
+    // Audio CDs (README, "Audio CDs"): a disc is an app root of AudioCdProvider; its menu rips and ejects it.
+
+    fun isAudioCd(root: ProviderRoot): Boolean = root.authority == AudioCds.AUTHORITY
+
+    /** Every track as FLAC into a folder of Music, as an operation with its progress. */
+    fun ripAudioCd(root: ProviderRoot) {
+        val app = getApplication<Application>()
+        val music = Paths.child(home, Environment.DIRECTORY_MUSIC)
+        val texts = RipTexts(app.getString(R.string.audio_cd_track), app.getString(R.string.audio_cd_rip_folder, LocalDate.now().toString()))
+        viewModelScope.launch {
+            val disc = withContext(Dispatchers.IO) { AudioCdDrives.find(root.rootId) } ?: return@launch message(R.string.message_audio_cd_gone)
+            services.jobs.start(JobKind.RIP, disc.tracks.size, root.title, windowId) { job -> AudioCdRipper(disc, texts).rip(music, job) }
+        }
+    }
+
+    /** Lets go of the disc's folder, then opens the tray. */
+    fun ejectAudioCd(root: ProviderRoot) {
+        services.apps.folderOf(root.key)?.let { moveTabsOutOf(it, home) }
+        viewModelScope.launch {
+            val isDone = withContext(Dispatchers.IO) {
+                services.apps.unmount(root.key, force = true)
+                val drive = AudioCdDrives.find(root.rootId)?.drive
+                drive != null && CdLink.eject(drive)
+            }
+            AudioCdProvider.notifyDrivesChanged(getApplication<Application>())
+            if (!isDone) message(R.string.message_audio_cd_eject_failed, root.title)
+        }
+    }
 
     // Vaults (README, "Vaults").
 
