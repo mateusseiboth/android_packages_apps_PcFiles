@@ -84,3 +84,14 @@ allow pc_sharesd platform_app:fd use;
 # connection through only to an MLS trusted subject. Refused, Files could not reach the daemon at all (no share, no
 # provider folder, no sharing).
 typeattribute pc_sharesd mlstrustedsubject;
+
+# Audio CDs (#707, daemon/src/cdaudio.c): the optical drives' block devices (/dev/block/sr*, pc_disk_block_device in
+# the device's policy), listed from /dev/block, opened read only for their table of contents, CD-Text, audio sectors
+# and the tray. Only these ioctls. SG_IO (CD-Text) checks CAP_SYS_RAWIO first and then allows READ TOC for a read-only
+# opener anyway, so that check is not logged.
+allow pc_sharesd block_device:dir r_dir_perms;
+allow pc_sharesd pc_disk_block_device:blk_file { getattr open read ioctl };
+allowxperm pc_sharesd pc_disk_block_device:blk_file ioctl {
+    CDROM_DRIVE_STATUS CDROMREADTOCHDR CDROMREADTOCENTRY CDROMREADAUDIO CDROMEJECT CDROM_LOCKDOOR SG_IO
+};
+dontaudit pc_sharesd self:capability sys_rawio;
